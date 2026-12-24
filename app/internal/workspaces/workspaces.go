@@ -61,6 +61,19 @@ func ManagedFromRequest(r *web.Request) (Workspace, error) {
 	return w, err
 }
 
+// FamilyFromRequest is FromRequest for pages that only make sense in a household.
+func FamilyFromRequest(r *web.Request) (Workspace, error) {
+	w, err := FromRequest(r)
+	if err == nil && !w.IsFamily() {
+		return w, web.Errorf(404, "not a household")
+	}
+	return w, err
+}
+
+func Personal(ctx context.Context, userID int64) (Workspace, error) {
+	return db.SelectOne[Workspace](ctx, selectWorkspaces+` and w.kind = 'personal'`, userID)
+}
+
 // Current returns the last workspace the user opened, or their personal one.
 func Current(r *web.Request) (Workspace, error) {
 	user := models.CurrentUser(r)
@@ -71,7 +84,7 @@ func Current(r *web.Request) (Workspace, error) {
 			}
 		}
 	}
-	return db.SelectOne[Workspace](r, selectWorkspaces+` and w.kind = 'personal'`, user.ID)
+	return Personal(r, user.ID)
 }
 
 func Register(ctx context.Context, name, email, password string) (models.User, error) {

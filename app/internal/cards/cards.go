@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/internal/calendar"
+	"app/internal/recurrence"
 )
 
 var ErrStaleStatement = errors.New("cards: that statement is no longer the current one")
@@ -109,7 +110,7 @@ func ConfirmStatement(ctx context.Context, actor int64, workspace, id uuid.UUID,
 
 func cycle(ctx context.Context, workspace, id uuid.UUID, s Settings) (*Cycle, error) {
 	closed := LastClosing(calendar.Today(ctx), s.ClosingDay)
-	c := &Cycle{ClosedOn: closed, DueOn: closed.AddDays(s.PaymentDays), NextClosesOn: closingIn(calendar.MonthOf(closed).AddMonths(1), s.ClosingDay)}
+	c := &Cycle{ClosedOn: closed, DueOn: closed.AddDays(s.PaymentDays), NextClosesOn: recurrence.DayIn(calendar.MonthOf(closed).AddMonths(1), s.ClosingDay)}
 
 	type totals struct {
 		Closing     numeric.Decimal
@@ -156,15 +157,10 @@ func cycle(ctx context.Context, workspace, id uuid.UUID, s Settings) (*Cycle, er
 // LastClosing is the latest closing day before today: purchases made on the closing day still belong to that statement.
 func LastClosing(today date.Date, day int) date.Date {
 	month := calendar.MonthOf(today)
-	if c := closingIn(month, day); c.Before(today) {
+	if c := recurrence.DayIn(month, day); c.Before(today) {
 		return c
 	}
-	return closingIn(month.AddMonths(-1), day)
-}
-
-func closingIn(month date.Date, day int) date.Date {
-	last := month.AddMonths(1).AddDays(-1)
-	return month.AddDays(min(day, last.Day) - 1)
+	return recurrence.DayIn(month.AddMonths(-1), day)
 }
 
 func notNegative(d numeric.Decimal) numeric.Decimal {

@@ -14,7 +14,14 @@ const items = computed(() => [
     { href: `/w/${props.workspace.id}/accounts`, label: 'Cuentas', note: 'Dónde está el dinero y cuánto hay' },
     { href: `/w/${props.workspace.id}/categories`, label: 'Categorías', note: 'En qué se gasta y de dónde entra' },
     ...(props.workspace.kind === 'family'
-        ? [{ href: `/w/${props.workspace.id}/members`, label: 'Integrantes', note: 'Quién participa en el hogar' }]
+        ? [
+              {
+                  href: `/w/${props.workspace.id}/contributions`,
+                  label: 'Aportaciones',
+                  note: 'Cuánto pone cada quien y qué falta',
+              },
+              { href: `/w/${props.workspace.id}/members`, label: 'Integrantes', note: 'Quién participa en el hogar' },
+          ]
         : []),
     { href: '/profile', label: 'Tu perfil y colores', note: 'Elige el color de Personal y Familia' },
 ]);

@@ -42,3 +42,6 @@ Una devolución es `refund`: carga la cuenta y abona la categoría de gasto, as�
 
 ## Contraseñas
 La recuperación usa los enlaces del framework (un solo uso, 60 minutos) y se envía dentro de la petición para no requerir un worker. El framework solo trae Resend y SES; mientras `MAIL_MAILER=log`, el enlace se escribe en el registro, por lo que producción debe configurar un proveedor.
+
+## Aportaciones
+El acuerdo se versiona: cambiarlo cierra el anterior y no toca las cuotas pasadas ni lo aportado. Las cuotas se generan al consultar, 35 días por adelantado, sin worker. Aportar publica dos movimientos en una sola transacción (sale del espacio personal, entra al fondo) y se aplica a la cuota más antigua; lo que sobra queda a favor. Quien administra puede registrar lo recibido, y eso nunca toca el espacio personal de nadie. El hogar no ve de qué cuenta salió el dinero. Una aportación solo se anula desde Aportaciones, para revertir ambos lados. Orden de bloqueo: acuerdo, integrantes, cuentas.

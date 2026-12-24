@@ -9,9 +9,11 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/accounts"
+	"app/handlers/agreements"
 	"app/handlers/budgets"
 	"app/handlers/cards"
 	"app/handlers/categories"
+	"app/handlers/contributions"
 	"app/handlers/home"
 	"app/handlers/households"
 	"app/handlers/invitations"
@@ -73,6 +75,14 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/w/{workspace}/categories", categories.Store)
 		route.Put("/w/{workspace}/categories/{category}", categories.Update)
 		route.Delete("/w/{workspace}/categories/{category}", categories.Destroy)
+
+		route.Get("/w/{workspace}/contributions", contributions.Index)
+		route.Get("/w/{workspace}/contributions/create", contributions.Create)
+		route.Post("/w/{workspace}/contributions", contributions.Store)
+		route.Post("/w/{workspace}/contributions/{contribution}/cancel", contributions.Cancel)
+		route.Get("/w/{workspace}/agreement", agreements.Edit)
+		route.Put("/w/{workspace}/agreement", agreements.Update)
+		route.Delete("/w/{workspace}/agreement", agreements.Destroy)
 
 		route.Get("/w/{workspace}/members", members.Index)
 		route.Delete("/w/{workspace}/members/{member}", members.Destroy)

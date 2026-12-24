@@ -1,0 +1,38 @@
+import type { InertiaForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { formatMoney, parseMoney } from '@/lib/money';
+
+export const editableAmount = (amount?: string | null) => (amount ? formatMoney(amount).slice(1) : '');
+
+// Sends an amount without ever claiming it was saved when the answer never arrived.
+export function useMoneyForm<T extends { amount: string }>(form: InertiaForm<T>, initial = '') {
+    const amount = ref(initial);
+    const failure = ref('');
+
+    function send(method: 'post' | 'put', url: string): boolean {
+        if (form.processing) return true;
+        form.clearErrors();
+        failure.value = '';
+        const value = parseMoney(amount.value);
+        if (value === null) {
+            const message = amount.value.trim()
+                ? 'Revisa el monto. Por ejemplo: 250 o 1,250.50'
+                : 'Escribe cuánto fue.';
+            (form.setError as (field: string, message: string) => void)('amount', message);
+            return false;
+        }
+        if (!navigator.onLine) {
+            failure.value = 'Sin conexión. No se registró todavía. Tus datos siguen aquí.';
+            return true;
+        }
+        (form as { amount: string }).amount = value;
+        const unknown = () => {
+            failure.value = 'No sabemos si se guardó. Vuelve a intentarlo: no se registrará dos veces.';
+            return false;
+        };
+        form.submit(method, url, { onNetworkError: unknown, onHttpException: unknown });
+        return true;
+    }
+
+    return { amount, failure, send };
+}

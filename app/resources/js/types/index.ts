@@ -49,6 +49,8 @@ export interface Movement {
     canceled: boolean;
     cancel_reason: string;
     corrected: boolean;
+    contributor: string;
+    household_id: string | null;
     replaces: string | null;
     replaced_by: string | null;
 }
@@ -68,6 +70,37 @@ export interface Card {
         remaining: string | null;
         purchases: string;
     } | null;
+}
+
+export interface ContributionStatus {
+    member_id: string;
+    user_id: number;
+    name: string;
+    owed: string;
+    owed_since: string | null;
+    next_amount: string | null;
+    next_on: string | null;
+    credit: string;
+}
+
+export interface Contribution {
+    id: string;
+    name: string;
+    amount: string;
+    occurred_on: string;
+    fund: string;
+    received: boolean;
+    canceled: boolean;
+    can_cancel: boolean;
+}
+
+export interface ContributionPlan {
+    id: string;
+    method: 'equal' | 'fixed' | 'weighted';
+    frequency: string;
+    anchor_on: string;
+    total_target: string | null;
+    shares: { member_id: string; name: string; amount: string; weight: number | null }[];
 }
 
 export type MovementType = 'expense' | 'income' | 'transfer' | 'refund';

@@ -85,6 +85,9 @@ const cancel = () => form.post(`${base}/movements/${props.movement.id}/cancel`, 
                 </div>
             </dl>
             <p v-if="error" role="alert" class="mt-4 font-semibold text-out">{{ error }}</p>
+            <Link v-if="movement.household_id" :href="`/w/${movement.household_id}/contributions`" class="link mt-3"
+                >Ver aportaciones</Link
+            >
             <div v-if="canChange" class="mt-3 flex flex-wrap gap-x-7">
                 <Link :href="`${base}/movements/${movement.id}/edit`" class="link">Corregir</Link>
                 <Link v-if="movement.kind === 'expense'" :href="refundUrl" class="link">Me devolvieron dinero</Link>

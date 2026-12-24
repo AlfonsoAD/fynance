@@ -9,6 +9,10 @@ export function describe(m: Movement): { title: string; detail: string; flow: Fl
             return { title: m.debit_name, detail: m.credit_name, flow: 'out', sign: '−' };
         case 'income':
             return { title: m.credit_name, detail: m.debit_name, flow: 'in', sign: '+' };
+        case 'contribution':
+            return m.debit_name === 'Aportación al hogar'
+                ? { title: 'Aportación al hogar', detail: m.credit_name, flow: 'out', sign: '−' }
+                : { title: `Aportación de ${m.contributor}`, detail: m.debit_name, flow: 'in', sign: '+' };
         case 'refund':
             return { title: `Devolución de ${m.credit_name}`, detail: m.debit_name, flow: 'in', sign: '+' };
         case 'card_payment':

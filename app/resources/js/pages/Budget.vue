@@ -34,6 +34,7 @@ const props = defineProps<{
 
 const base = computed(() => `/w/${props.workspace.id}`);
 const month = computed(() => monthLabel(props.budget.month));
+const monthName = (value: string) => monthLabel(value).split(' ')[0];
 const over = (amount: string) => amount.startsWith('-');
 const total = computed(() => formatMoney(props.budget.remaining.replace('-', '')).split('.'));
 const planned = computed(() => props.budget.lines.filter((l) => l.limit !== null));
@@ -77,12 +78,10 @@ function save() {
     <AppLayout title="Presupuesto" :workspace="workspace" section="home" :back="base" :focused="editing">
         <template #hero>
             <nav aria-label="Mes" class="mt-1 flex flex-wrap items-center gap-x-6 font-semibold">
-                <Link :href="`${base}/budget?month=${previousMonth}`" class="link">{{
-                    monthLabel(previousMonth)
-                }}</Link>
+                <Link :href="`${base}/budget?month=${previousMonth}`" class="link">{{ monthName(previousMonth) }}</Link>
                 <span aria-current="true" class="font-extrabold">{{ month }}</span>
                 <Link v-if="nextMonth" :href="`${base}/budget?month=${nextMonth}`" class="link">{{
-                    monthLabel(nextMonth)
+                    monthName(nextMonth)
                 }}</Link>
             </nav>
             <div v-if="budget.planned" class="mt-4">
@@ -99,7 +98,7 @@ function save() {
             <p v-else class="mt-4 text-[24px] leading-tight font-extrabold">Aún no hay presupuesto para este mes</p>
         </template>
 
-        <form v-if="editing" class="max-w-[640px] pt-6" @submit.prevent="save">
+        <form v-if="editing" class="max-w-[640px] pt-6 max-md:pb-10" @submit.prevent="save">
             <p>Escribe cuánto quieres gastar como máximo. Deja vacío lo que no quieras limitar.</p>
             <ul class="mt-4">
                 <li v-for="line in budget.lines" :key="line.id" class="border-b border-line py-3">
@@ -113,6 +112,7 @@ function save() {
                             autocomplete="off"
                             placeholder="Sin límite"
                             :aria-invalid="invalid[line.id]"
+                            @input="invalid[line.id] = false"
                             :aria-describedby="invalid[line.id] ? `error-${line.id}` : undefined"
                         />
                     </div>

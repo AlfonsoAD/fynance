@@ -64,5 +64,15 @@
     "That isn't your current password.": "Esa no es tu contraseña actual.",
     "Password changed. Your other devices were logged out.": "Listo, cambió tu contraseña. Se cerró la sesión en tus otros equipos.",
     "This password reset token is invalid.": "Este enlace ya se usó o venció. Pide uno nuevo.",
-    "current password": "contraseña actual"
+    "current password": "contraseña actual",
+    "Contribution recorded.": "Listo, se registró la aportación.",
+    "Contribution canceled.": "Se anuló la aportación. Se restauraron los saldos y lo pendiente.",
+    "Agreement saved.": "Listo, se guardó el acuerdo.",
+    "Agreement ended.": "El acuerdo terminó. Ya no se generan cuotas.",
+    "Check the amounts of the agreement.": "Revisa los montos: cada quien necesita una cantidad mayor que cero.",
+    "Choose a date from today on.": "Elige una fecha de hoy en adelante.",
+    "Only the person who gave it can cancel it.": "Solo quien la hizo puede anularla.",
+    "This contribution was already canceled.": "Esta aportación ya se anuló.",
+    "Choose who gave it.": "Elige quién aportó.",
+    "starts on": "primera fecha"
 }

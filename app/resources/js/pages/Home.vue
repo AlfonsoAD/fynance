@@ -7,13 +7,15 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { cardNote } from '@/lib/cards';
 import { monthLabel } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
-import type { Account, Card, Member, MonthSummary, Movement, Workspace } from '@/types';
+import { owes, statusNote } from '@/lib/contributions';
+import type { Account, Card, ContributionStatus, Member, MonthSummary, Movement, Workspace } from '@/types';
 
 const props = defineProps<{
     workspace: Workspace;
     accounts: Account[];
     available: string;
     members?: Member[];
+    contribution?: ContributionStatus | null;
     month: MonthSummary;
     recent: Movement[];
     cards: Card[];
@@ -92,7 +94,21 @@ const total = computed(() => formatMoney(props.available).split('.'));
                         {{ cards.length ? 'Mover dinero o pagar tarjeta' : 'Mover dinero' }}
                     </Link>
                 </div>
-                <Link v-if="budget.planned || canManage" :href="`${base}/budget`" class="row group mt-5 border-t">
+                <Link v-if="contribution" :href="`${base}/contributions`" class="row group mt-5 border-t">
+                    <span>
+                        <span class="block font-semibold group-hover:underline">Tu aportación</span>
+                        <span class="text-[15px] text-muted">{{ statusNote(contribution, today) }}</span>
+                    </span>
+                    <span class="amount">{{
+                        owes(contribution) ? `Faltan ${formatMoney(contribution.owed)}` : 'Aportar'
+                    }}</span>
+                </Link>
+                <Link
+                    v-if="budget.planned || canManage"
+                    :href="`${base}/budget`"
+                    class="row group"
+                    :class="{ 'mt-5 border-t': !contribution }"
+                >
                     <span class="font-semibold group-hover:underline"
                         >Presupuesto de {{ monthLabel(budget.month).split(' ')[0]!.toLowerCase() }}</span
                     >

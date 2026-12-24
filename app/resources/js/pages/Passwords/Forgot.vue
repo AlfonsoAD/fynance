@@ -9,7 +9,7 @@ const form = useForm({ email: '' });
 <template>
     <GuestLayout title="¿Olvidaste tu contraseña?">
         <form class="grid gap-5" @submit.prevent="form.post('/forgot-password', { onSuccess: () => form.reset() })">
-            <p>Te enviamos un enlace para crear una nueva.</p>
+            <p>Escribe tu correo para recibir un enlace y crear una nueva.</p>
             <TextField
                 v-model="form.email"
                 label="Correo"

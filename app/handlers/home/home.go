@@ -8,8 +8,10 @@ import (
 	"app/internal/budgets"
 	"app/internal/calendar"
 	"app/internal/cards"
+	"app/internal/contributions"
 	"app/internal/movements"
 	"app/internal/workspaces"
+	"app/models"
 )
 
 func Index(r *web.Request) *web.Response {
@@ -55,6 +57,24 @@ func Show(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 		props["members"] = members
+		status, err := contributionStatus(r, w)
+		if err != nil {
+			return web.Fail(err)
+		}
+		props["contribution"] = status
 	}
 	return inertia.Render("Home", props)
+}
+
+func contributionStatus(r *web.Request, w workspaces.Workspace) (*contributions.Status, error) {
+	if err := contributions.Refresh(r, w.ID); err != nil {
+		return nil, err
+	}
+	list, err := contributions.Statuses(r, w.ID)
+	for i, s := range list {
+		if s.UserID == models.CurrentUser(r).ID {
+			return &list[i], err
+		}
+	}
+	return nil, err
 }

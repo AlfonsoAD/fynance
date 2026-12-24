@@ -28,6 +28,8 @@ type Movement struct {
 	CancelReason string          `json:"cancel_reason"`
 	Corrected    bool            `json:"corrected"`
 	Replaces     *uuid.UUID      `json:"replaces"`
+	Contributor  string          `json:"contributor"`
+	HouseholdID  *uuid.UUID      `json:"household_id"`
 	ReplacedBy   *uuid.UUID      `json:"replaced_by"`
 }
 
@@ -57,8 +59,12 @@ const selectMovements = `
 		exists (select 1 from transactions r where r.workspace_id = t.workspace_id and r.reversal_of_id = t.id) as canceled,
 		coalesce((select r.memo from transactions r where r.workspace_id = t.workspace_id and r.reversal_of_id = t.id), '') as cancel_reason,
 		t.replaces_id is not null as corrected, t.replaces_id as replaces,
-		(select p.id from transactions p where p.workspace_id = t.workspace_id and p.replaces_id = t.id) as replaced_by
+		(select p.id from transactions p where p.workspace_id = t.workspace_id and p.replaces_id = t.id) as replaced_by,
+		coalesce(cu.name, '') as contributor, c1.workspace_id as household_id
 	from transactions t
+	left join contributions c1 on t.kind = 'contribution' and t.id in (c1.family_transaction_id, c1.personal_transaction_id)
+	left join workspace_members cm on cm.id = c1.member_id
+	left join users cu on cu.id = cm.user_id
 	join users u on u.id = t.created_by
 	join transaction_entries d on d.workspace_id = t.workspace_id and d.transaction_id = t.id and d.debit > 0
 	join transaction_entries c on c.workspace_id = t.workspace_id and c.transaction_id = t.id and c.credit > 0
@@ -89,7 +95,7 @@ func List(ctx context.Context, workspace uuid.UUID, f Filter) ([]Movement, error
 		args = append(args, first, first.AddMonths(1))
 	}
 	if f.Search != "" {
-		query += ` and strpos(translate(lower(concat_ws(' ', da.name, ca.name, t.memo, u.name)), 'áéíóúü', 'aeiouu'), translate(lower(?), 'áéíóúü', 'aeiouu')) > 0`
+		query += ` and strpos(translate(lower(concat_ws(' ', da.name, ca.name, t.memo, u.name, cu.name)), 'áéíóúü', 'aeiouu'), translate(lower(?), 'áéíóúü', 'aeiouu')) > 0`
 		args = append(args, strings.TrimSpace(f.Search))
 	}
 	return db.Select[Movement](ctx, query+` order by t.occurred_on desc, t.id desc limit ? offset ?`, append(args, f.Limit, f.Offset)...)
