@@ -26,6 +26,7 @@ var (
 	ErrPaid     = errors.New("bills: it already has payments")
 	ErrMovement = errors.New("bills: that expense can't be linked")
 	ErrConflict = errors.New("bills: request key already used")
+	ErrDebt     = errors.New("bills: an installment is paid from its debt")
 )
 
 type Schedule struct {
@@ -38,6 +39,7 @@ type Schedule struct {
 	AnchorOn   date.Date       `json:"-"`
 	CategoryID uuid.UUID       `json:"category_id"`
 	ConceptID  *uuid.UUID      `json:"concept_id"`
+	DebtID     *uuid.UUID      `json:"debt_id"`
 	NextOn     *date.Date      `json:"next_on" db:"-"`
 }
 
@@ -50,13 +52,14 @@ type Terms struct {
 	NextOn     date.Date
 	CategoryID uuid.UUID
 	ConceptID  *uuid.UUID
+	DebtID     *uuid.UUID // set only by the debt it belongs to
 }
 
-const selectSchedules = `select id, name, amount, currency, frequency, interval_count, anchor_on, category_id, concept_id
-	from schedules where workspace_id = ? and archived_at is null`
+const selectSchedules = `select id, name, amount, currency, frequency, interval_count, anchor_on, category_id, concept_id, debt_id
+	from schedules s where workspace_id = ? and archived_at is null`
 
 func Schedules(ctx context.Context, workspace uuid.UUID) ([]Schedule, error) {
-	list, err := db.Select[Schedule](ctx, selectSchedules+` order by lower(name), id`, workspace)
+	list, err := db.Select[Schedule](ctx, selectSchedules+stillOwed+` order by lower(name), id`, workspace)
 	for i := range list {
 		list[i].NextOn = list[i].next(calendar.Today(ctx))
 	}
@@ -97,9 +100,9 @@ func Create(ctx context.Context, actor int64, workspace, id uuid.UUID, t Terms) 
 			return err
 		}
 		created, err := db.Select[uuid.UUID](ctx, `insert into schedules
-			(id, workspace_id, name, amount, currency, frequency, interval_count, anchor_on, category_id, concept_id, created_by)
-			values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing returning id`,
-			id, workspace, t.Name, t.Amount, t.Currency, t.Frequency, t.Interval, t.NextOn, t.CategoryID, t.ConceptID, actor)
+			(id, workspace_id, name, amount, currency, frequency, interval_count, anchor_on, category_id, concept_id, debt_id, created_by)
+			values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing returning id`,
+			id, workspace, t.Name, t.Amount, t.Currency, t.Frequency, t.Interval, t.NextOn, t.CategoryID, t.ConceptID, t.DebtID, actor)
 		if err != nil {
 			return err
 		}
@@ -156,6 +159,11 @@ func Archive(ctx context.Context, workspace, id uuid.UUID) error {
 			return err
 		}
 		if err := dropFuture(ctx, workspace, id, calendar.Today(ctx)); err != nil {
+			return err
+		}
+		// Dates with a canceled payment keep their history, but nobody has to pay them anymore.
+		if _, err := db.Exec(ctx, `update scheduled_occurrences o set cancelled_at = now() where schedule_id = ? and due_on >= ? and cancelled_at is null
+			and not exists (select 1 from occurrence_payments p where p.occurrence_id = o.id and p.reversed_at is null)`, id, calendar.Today(ctx)); err != nil {
 			return err
 		}
 		_, err := db.Exec(ctx, `update schedules set archived_at = now() where id = ?`, id)

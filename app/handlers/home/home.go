@@ -14,6 +14,7 @@ import (
 	"app/internal/calendar"
 	"app/internal/cards"
 	"app/internal/contributions"
+	"app/internal/debts"
 	"app/internal/goals"
 	"app/internal/movements"
 	"app/internal/workspaces"
@@ -70,12 +71,17 @@ func Show(r *web.Request) *web.Response {
 			open = append(open, g)
 		}
 	}
+	debtList, err := debts.List(r, w.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	debtList = slices.DeleteFunc(debtList, func(d debts.Debt) bool { return d.Balance.IsZero() })
 	reserved, forCards, err := reservedCash(r, w, list)
 	if err != nil {
 		return web.Fail(err)
 	}
 	props := inertia.Props{
-		"goals": open, "reserved": reserved, "reservedForCards": forCards, "free": accounts.Available(list).Sub(reserved).Sub(forCards),
+		"goals": open, "debts": debtList, "reserved": reserved, "reservedForCards": forCards, "free": accounts.Available(list).Sub(reserved).Sub(forCards),
 		"workspace": w, "accounts": list, "available": accounts.Available(list),
 		"month": month, "budget": map[string]any{"planned": budget.Planned, "remaining": budget.Remaining, "month": budget.Month}, "recent": recent, "cards": cardList, "due": due[:min(len(due), 1)], "today": calendar.Today(r),
 	}

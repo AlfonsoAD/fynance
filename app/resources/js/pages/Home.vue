@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import DebtRow from '@/components/DebtRow.vue';
 import GoalRow from '@/components/GoalRow.vue';
 import MonthRuler from '@/components/MonthRuler.vue';
 import MovementRow from '@/components/MovementRow.vue';
@@ -15,6 +16,7 @@ import type {
     Account,
     Card,
     ContributionStatus,
+    Debt,
     Goal,
     Member,
     MonthSummary,
@@ -34,6 +36,7 @@ const props = defineProps<{
     cards: Card[];
     due: Occurrence[];
     goals: Goal[];
+    debts: Debt[];
     reserved: string;
     reservedForCards: string;
     free: string;
@@ -91,7 +94,12 @@ const total = computed(() => formatMoney(props.available).split('.'));
                         }}
                     </p>
                     <p class="mt-2 font-semibold tabular-nums">
-                        Este mes entró {{ formatMoney(month.in) }} y salió {{ formatMoney(month.out) }}
+                        Este mes entró {{ formatMoney(month.in) }} y salió {{ formatMoney(month.out)
+                        }}{{
+                            compareMoney(month.debts, '0.00') > 0
+                                ? `. Además pagaste ${formatMoney(month.debts)} de deudas`
+                                : ''
+                        }}
                     </p>
                 </div>
                 <ul>
@@ -228,6 +236,17 @@ const total = computed(() => formatMoney(props.available).split('.'));
                                 <span class="amount">Debes {{ formatMoney(card.balance) }}</span>
                             </Link>
                         </li>
+                    </ul>
+                </section>
+                <section v-if="debts.length" class="mb-9">
+                    <div class="section-title flex items-baseline justify-between">
+                        <h2>Deudas y préstamos</h2>
+                        <Link :href="`${base}/debts`" class="text-[17px] font-semibold underline underline-offset-4"
+                            >Ver todo</Link
+                        >
+                    </div>
+                    <ul>
+                        <DebtRow v-for="d in debts" :key="d.id" :debt="d" :href="`${base}/debts/${d.id}`" />
                     </ul>
                 </section>
                 <section v-if="savings.length" class="mb-9">

@@ -44,8 +44,14 @@ func List(ctx context.Context, workspace uuid.UUID) ([]Account, error) {
 		left join transaction_entries e on e.workspace_id = a.workspace_id and e.account_id = a.id
 		left join transactions t on t.workspace_id = e.workspace_id and t.id = e.transaction_id
 			and t.status = 'posted' and t.occurred_on <= ?
-		where a.workspace_id = ? and a.kind in ('asset','liability') and a.archived_at is null
+		where a.workspace_id = ? and a.subtype in ('cash','bank','savings','credit') and a.archived_at is null
 		group by a.id order by a.is_liquid desc, a.display_order, a.created_at, a.id`, calendar.Today(ctx), workspace)
+}
+
+// Cash lists the accounts money can come out of or go into, without cards.
+func Cash(ctx context.Context, workspace uuid.UUID) ([]Account, error) {
+	list, err := List(ctx, workspace)
+	return slices.DeleteFunc(list, func(a Account) bool { return a.Subtype == "credit" }), err
 }
 
 func Available(list []Account) numeric.Decimal {
@@ -108,13 +114,13 @@ func Open(ctx context.Context, actor int64, workspace uuid.UUID, o Opening) erro
 }
 
 func Rename(ctx context.Context, workspace, id uuid.UUID, name string) error {
-	return rename(ctx, workspace, id, name, `kind in ('asset','liability')`)
+	return rename(ctx, workspace, id, name, `subtype in ('cash','bank','savings','credit')`)
 }
 
 func Archive(ctx context.Context, workspace, id uuid.UUID) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		if _, err := db.SelectOne[uuid.UUID](ctx, `select id from accounts where id = ? and workspace_id = ?
-			and kind in ('asset','liability') and archived_at is null for update`, id, workspace); err != nil {
+			and subtype in ('cash','bank','savings','credit') and archived_at is null for update`, id, workspace); err != nil {
 			return err
 		}
 		pending, err := db.SelectOne[bool](ctx, `select coalesce(sum(debit - credit), 0) <> 0

@@ -32,6 +32,12 @@ const rows = computed(() => {
     const account = {
         expense: ['Pagado con', m.credit_name],
         income: ['Entró a', m.debit_name],
+        debt_payment: ['Pagado con', m.credit_name],
+        interest_paid: ['Pagado con', m.credit_name],
+        loan_given: ['Salió de', m.credit_name],
+        debt_collection: ['Entró a', m.debit_name],
+        interest_earned: ['Entró a', m.debit_name],
+        loan_received: ['Entró a', m.debit_name],
         refund: ['Volvió a', m.debit_name],
         opening: ['Cuenta', info.value.detail],
         adjustment: ['Cuenta', info.value.detail],
@@ -90,6 +96,9 @@ const cancel = () => form.post(`${base}/movements/${props.movement.id}/cancel`, 
             <p v-if="error" role="alert" class="mt-4 font-semibold text-out">{{ error }}</p>
             <Link v-if="movement.household_id" :href="`/w/${movement.household_id}/contributions`" class="link mt-3"
                 >Ver aportaciones</Link
+            >
+            <Link v-if="movement.debt_id" :href="`${base}/debts/${movement.debt_id}`" class="link mt-3"
+                >Ver la deuda o el préstamo</Link
             >
             <div v-if="canChange" class="mt-3 flex flex-wrap gap-x-7">
                 <Link :href="`${base}/movements/${movement.id}/edit`" class="link">Corregir</Link>

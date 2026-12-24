@@ -54,7 +54,7 @@ func Since(ctx context.Context, workspace, account uuid.UUID) (date.Date, error)
 
 func Record(ctx context.Context, actor int64, workspace, key uuid.UUID, c Check) error {
 	return db.TransactionWithAttempts(ctx, 3, func(ctx context.Context) error {
-		kind, err := db.SelectOne[string](ctx, `select kind from accounts where id = ? and workspace_id = ? and kind in ('asset','liability')
+		kind, err := db.SelectOne[string](ctx, `select kind from accounts where id = ? and workspace_id = ? and subtype in ('cash','bank','savings','credit')
 			and archived_at is null for update`, c.AccountID, workspace)
 		if err != nil {
 			return err

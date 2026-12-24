@@ -97,7 +97,7 @@ func Apply(ctx context.Context, actor int64, workspace, goal uuid.UUID, c Change
 }
 
 func checkFree(ctx context.Context, c Change) error {
-	found, err := db.Select[uuid.UUID](ctx, `select id from accounts where id = ? and workspace_id = ? and kind = 'asset' and archived_at is null for update`,
+	found, err := db.Select[uuid.UUID](ctx, `select id from accounts where id = ? and workspace_id = ? and subtype in ('cash','bank','savings') and archived_at is null for update`,
 		c.AccountID, c.AccountWorkspaceID)
 	if err != nil {
 		return err

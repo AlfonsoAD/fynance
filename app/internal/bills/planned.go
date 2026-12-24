@@ -19,7 +19,7 @@ type Planned struct {
 }
 
 func PlannedIn(ctx context.Context, workspace uuid.UUID, month date.Date) ([]Planned, error) {
-	schedules, err := db.Select[Schedule](ctx, selectSchedules+` order by lower(name), id`, workspace)
+	schedules, err := db.Select[Schedule](ctx, selectSchedules+` and debt_id is null order by lower(name), id`, workspace)
 	list := []Planned{}
 	for _, s := range schedules {
 		days := s.rule().Between(month, month.AddMonths(1).AddDays(-1))

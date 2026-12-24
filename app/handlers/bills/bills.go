@@ -133,6 +133,9 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if s.DebtID != nil {
+		return web.Redirect("/w/" + w.ID.String() + "/debts/" + s.DebtID.String() + "/edit")
+	}
 	return form(r, &s)
 }
 
@@ -172,6 +175,9 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return respond(r, w, audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "bill.update", Entity: parseID(r.PathValue("schedule"))}, func(ctx context.Context) error {
+		if err := ownSchedule(ctx, w.ID, parseID(r.PathValue("schedule"))); err != nil {
+			return err
+		}
 		return bills.Update(ctx, w.ID, parseID(r.PathValue("schedule")), f.terms())
 	}), "Payment saved.")
 }
@@ -182,8 +188,20 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return respond(r, w, audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "bill.archive", Entity: parseID(r.PathValue("schedule"))}, func(ctx context.Context) error {
+		if err := ownSchedule(ctx, w.ID, parseID(r.PathValue("schedule"))); err != nil {
+			return err
+		}
 		return bills.Archive(ctx, w.ID, parseID(r.PathValue("schedule")))
 	}), "Payment removed.")
+}
+
+// ownSchedule keeps an installment tied to its debt: it only changes from there.
+func ownSchedule(ctx context.Context, workspace, id uuid.UUID) error {
+	s, err := bills.FindSchedule(ctx, workspace, id)
+	if err == nil && s.DebtID != nil {
+		err = bills.ErrDebt
+	}
+	return err
 }
 
 func Show(r *web.Request) *web.Response {
@@ -194,6 +212,13 @@ func Show(r *web.Request) *web.Response {
 	o, err := bills.Find(r, w.ID, parseID(r.PathValue("occurrence")))
 	if err != nil {
 		return web.Fail(err)
+	}
+	if o.DebtID != nil {
+		debt := "/w/" + w.ID.String() + "/debts/" + o.DebtID.String()
+		if o.Skipped || o.Remaining.Sign() <= 0 {
+			return web.Redirect(debt)
+		}
+		return web.Redirect(debt + "/payments/create?due=" + o.ID.String())
 	}
 	payments, err := bills.Payments(r, w.ID, o.ID)
 	if err != nil {
@@ -284,6 +309,7 @@ func respond(r *web.Request, w workspaces.Workspace, err error, message string) 
 		{bills.ErrSettled, "payment", "This was already paid or skipped."},
 		{bills.ErrPaid, "payment", "It already has payments."},
 		{bills.ErrMovement, "movement", "Choose one of the expenses."},
+		{bills.ErrDebt, "payment", "Pay it from its debt."},
 		{bills.ErrConflict, "name", "Reload the page and try again."},
 	} {
 		if errors.Is(err, e.err) {

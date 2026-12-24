@@ -55,6 +55,7 @@ export interface Movement {
     goal: string;
     contributor: string;
     household_id: string | null;
+    debt_id: string | null;
     replaces: string | null;
     replaced_by: string | null;
 }
@@ -185,11 +186,41 @@ export interface GoalHolding {
     amount: string;
 }
 
+export interface Debt {
+    id: string;
+    name: string;
+    direction: 'owed' | 'lent';
+    currency: string;
+    principal: string;
+    balance: string;
+    interest: string;
+    pending: number;
+    percent: number;
+    started_on: string;
+    canceled: boolean;
+    installment: Schedule | null;
+    next_due: string | null;
+}
+
+export interface DebtPayment {
+    id: string;
+    occurred_on: string;
+    account: string;
+    pesos: string;
+    total: string;
+    principal: string | null;
+    interest: string | null;
+    rate: string | null;
+    author: string;
+    author_id: number;
+}
+
 export type MovementType = 'expense' | 'income' | 'transfer' | 'refund';
 
 export interface MonthSummary {
     in: string;
     out: string;
+    debts: string;
     spent_days: number[];
 }
 

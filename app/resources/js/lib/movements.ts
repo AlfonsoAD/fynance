@@ -5,8 +5,10 @@ export type Flow = 'in' | 'out' | 'neutral';
 export function describe(m: Movement): { title: string; detail: string; flow: Flow; sign: string } {
     switch (m.kind) {
         case 'expense':
+        case 'interest_paid':
         case 'payment':
             return { title: m.debit_name, detail: m.credit_name, flow: 'out', sign: '−' };
+        case 'interest_earned':
         case 'income':
             return { title: m.credit_name, detail: m.debit_name, flow: 'in', sign: '+' };
         case 'contribution':
@@ -17,6 +19,14 @@ export function describe(m: Movement): { title: string; detail: string; flow: Fl
             return { title: `Devolución de ${m.credit_name}`, detail: m.debit_name, flow: 'in', sign: '+' };
         case 'card_payment':
             return { title: `Pago de ${m.debit_name}`, detail: `Desde ${m.credit_name}`, flow: 'neutral', sign: '' };
+        case 'debt_payment':
+            return { title: `Pago de deuda: ${m.debit_name}`, detail: m.credit_name, flow: 'out', sign: '−' };
+        case 'debt_collection':
+            return { title: `Te pagó: ${m.credit_name}`, detail: m.debit_name, flow: 'in', sign: '+' };
+        case 'loan_received':
+            return { title: `Préstamo recibido: ${m.credit_name}`, detail: m.debit_name, flow: 'in', sign: '+' };
+        case 'loan_given':
+            return { title: `Prestaste a: ${m.debit_name}`, detail: m.credit_name, flow: 'out', sign: '−' };
         case 'opening':
             return {
                 title: 'Saldo inicial',

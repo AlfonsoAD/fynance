@@ -36,6 +36,7 @@ type Movement struct {
 	Contributor  string          `json:"contributor"`
 	HouseholdID  *uuid.UUID      `json:"household_id"`
 	ReplacedBy   *uuid.UUID      `json:"replaced_by"`
+	DebtID       *uuid.UUID      `json:"debt_id"`
 }
 
 // Type returns the form that can edit the movement, or "" when it can't be edited by hand.
@@ -69,7 +70,8 @@ const selectMovements = `
 		t.replaces_id is not null as corrected, t.replaces_id as replaces,
 		(select p.id from transactions p where p.workspace_id = t.workspace_id and p.replaces_id = t.id) as replaced_by,
 		t.concept_id, coalesce(k.name, '') as concept, gl.id as goal_id, coalesce(gl.name, '') as goal,
-		coalesce(cu.name, '') as contributor, c1.workspace_id as household_id
+		coalesce(cu.name, '') as contributor, c1.workspace_id as household_id,
+		coalesce((select x.id from debts x where x.account_id in (da.id, ca.id)), (select p.debt_id from debt_payments p where p.interest_transaction_id = t.id)) as debt_id
 	from transactions t
 	left join concepts k on k.id = t.concept_id
 	left join goals gl on t.kind in ('expense','refund','transfer') and gl.id = (select ge.goal_id from goal_entries ge where ge.transaction_id = t.id and ge.reversed_at is null limit 1)
@@ -135,6 +137,7 @@ func Months(ctx context.Context, workspace uuid.UUID) ([]string, error) {
 type MonthSummary struct {
 	In        numeric.Decimal `json:"in"`
 	Out       numeric.Decimal `json:"out"`
+	Debts     numeric.Decimal `json:"debts"` // principal paid, which isn't spending
 	SpentDays []int64         `json:"spent_days"`
 }
 
@@ -142,22 +145,26 @@ func Month(ctx context.Context, workspace uuid.UUID) (MonthSummary, error) {
 	today := calendar.Today(ctx)
 	first := date.Date{Year: today.Year, Month: today.Month, Day: 1}
 	type day struct {
-		Day int64
-		In  numeric.Decimal
-		Out numeric.Decimal
+		Day   int64
+		In    numeric.Decimal
+		Out   numeric.Decimal
+		Debts numeric.Decimal
 	}
 	days, err := db.Select[day](ctx, `
 		select extract(day from t.occurred_on)::bigint as day,
 			coalesce(sum(e.credit - e.debit) filter (where a.kind = 'income'), 0)::numeric(20,2) as "in",
-			coalesce(sum(e.debit - e.credit) filter (where a.kind = 'expense'), 0)::numeric(20,2) as out
+			coalesce(sum(e.debit - e.credit) filter (where a.kind = 'expense'), 0)::numeric(20,2) as out,
+			coalesce(sum(e.debit - e.credit) filter (where a.subtype = 'debt' and coalesce(o.kind, t.kind) = 'debt_payment'), 0)::numeric(20,2) as debts
 		from transactions t
+		left join transactions o on o.workspace_id = t.workspace_id and o.id = t.reversal_of_id
 		join transaction_entries e on e.workspace_id = t.workspace_id and e.transaction_id = t.id
 		join accounts a on a.workspace_id = e.workspace_id and a.id = e.account_id
 		where t.workspace_id = ? and t.status = 'posted' and t.occurred_on >= ? and t.occurred_on <= ?
 		group by t.occurred_on order by t.occurred_on`, workspace, first, today)
-	summary := MonthSummary{In: numeric.MustParse("0.00"), Out: numeric.MustParse("0.00"), SpentDays: []int64{}}
+	summary := MonthSummary{In: numeric.MustParse("0.00"), Out: numeric.MustParse("0.00"), Debts: numeric.MustParse("0.00"), SpentDays: []int64{}}
 	for _, d := range days {
 		summary.In, summary.Out = summary.In.Add(d.In), summary.Out.Add(d.Out)
+		summary.Debts = summary.Debts.Add(d.Debts)
 		if d.Out.Sign() > 0 {
 			summary.SpentDays = append(summary.SpentDays, d.Day)
 		}
@@ -198,7 +205,7 @@ type Options struct {
 func FormOptions(ctx context.Context, actor int64, workspace uuid.UUID) (Options, error) {
 	var o Options
 	var err error
-	if o.Accounts, err = db.Select[Option](ctx, `select id, name, kind from accounts where workspace_id = ? and kind in ('asset','liability')
+	if o.Accounts, err = db.Select[Option](ctx, `select id, name, kind from accounts where workspace_id = ? and subtype in ('cash','bank','savings','credit')
 		and archived_at is null order by is_liquid desc, display_order, created_at, id`, workspace); err != nil {
 		return o, err
 	}

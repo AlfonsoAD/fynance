@@ -86,9 +86,9 @@ func Download(r *web.Request) *web.Response {
 
 func concept(m movements.Movement) string {
 	switch m.Kind {
-	case "expense":
+	case "expense", "interest_paid", "debt_payment", "loan_given":
 		return m.DebitName
-	case "income", "refund":
+	case "income", "refund", "interest_earned", "debt_collection", "loan_received":
 		return m.CreditName
 	case "contribution":
 		return m.Contributor

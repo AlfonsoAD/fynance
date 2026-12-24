@@ -56,6 +56,11 @@ Apartar no mueve dinero ni toca el diario: `goal_entries` anota cuánto de cada 
 
 Un gasto, una devolución o un traspaso puede ligarse a una meta, y corregirlo o anularlo ajusta lo apartado. Una compra con tarjeta sigue apartada para pagar esa tarjeta: los pagos cubren primero los cargos más viejos, así que la parte pendiente se deriva de la deuda y no se guarda. Una devolución a la tarjeta solo regresa a la meta lo que aún se debía; el resto es saldo a favor en la tarjeta. No se puede anular una compra con una devolución ligada, ni deshacer dinero que la meta ya usó. Orden de bloqueo: fecha programada, metas, cuentas.
 
+## Deudas y préstamos
+El saldo de una deuda se deriva en su propia moneda: capital inicial menos el capital pagado (`debt_balances`). Su cuenta en el diario solo registra los pesos que se movieron, así que en una deuda en dólares esa cuenta no es su valor en pesos y no debe sumarse al patrimonio. Un pago publica hasta dos movimientos en una transacción: capital, que no es gasto, e intereses, que sí. El tipo de cambio es el que resulta de lo pagado.
+
+Si no se conocen los intereses, el pago queda sin separar y el saldo no baja; separarlos después crea reversas y reemplazos. Lo prestado funciona al revés, con una cuenta por cobrar. La cuota es un pago programado con `debt_id`: solo se paga y se edita desde la deuda, y se oculta cuando la deuda llega a cero. Orden de bloqueo: deuda, fecha programada, metas, cuentas. No se modelan intereses que se suman al capital, tablas de amortización ni disposiciones nuevas sobre la misma deuda.
+
 ## Revisión de saldos y exportación
 Revisar compara el saldo real con el del libro a una fecha. Una diferencia exige motivo y genera un movimiento `adjustment` contra patrimonio, así que no cuenta como gasto ni ingreso. Si el saldo cambió mientras se revisaba, se rechaza. El CSV incluye todas las versiones con su estado; las vigentes suman los saldos.
 

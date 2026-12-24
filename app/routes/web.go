@@ -15,6 +15,8 @@ import (
 	"app/handlers/cards"
 	"app/handlers/categories"
 	"app/handlers/contributions"
+	"app/handlers/debtpayments"
+	"app/handlers/debts"
 	"app/handlers/exports"
 	"app/handlers/goals"
 	"app/handlers/home"
@@ -76,6 +78,19 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Delete("/w/{workspace}/goals/{goal}", goals.Destroy)
 		route.Get("/w/{workspace}/goals/{goal}/reservations/create", reservations.Create)
 		route.Post("/w/{workspace}/goals/{goal}/reservations", reservations.Store)
+
+		route.Get("/w/{workspace}/debts", debts.Index)
+		route.Get("/w/{workspace}/debts/create", debts.Create)
+		route.Post("/w/{workspace}/debts", debts.Store)
+		route.Get("/w/{workspace}/debts/{debt}", debts.Show)
+		route.Get("/w/{workspace}/debts/{debt}/edit", debts.Edit)
+		route.Put("/w/{workspace}/debts/{debt}", debts.Update)
+		route.Delete("/w/{workspace}/debts/{debt}", debts.Destroy)
+		route.Get("/w/{workspace}/debts/{debt}/payments/create", debtpayments.Create)
+		route.Post("/w/{workspace}/debts/{debt}/payments", debtpayments.Store)
+		route.Get("/w/{workspace}/debts/{debt}/payments/{payment}/edit", debtpayments.Edit)
+		route.Put("/w/{workspace}/debts/{debt}/payments/{payment}", debtpayments.Update)
+		route.Delete("/w/{workspace}/debts/{debt}/payments/{payment}", debtpayments.Destroy)
 
 		route.Get("/w/{workspace}/accounts", accounts.Index)
 		route.Post("/w/{workspace}/accounts", accounts.Store)

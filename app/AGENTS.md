@@ -56,6 +56,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - Money is written only through `ledger.Post`. Never use floats or insert entries by hand. Balances are derived, never stored.
 - `tests/commits` uses real commits and connections on the `fynance_commits` database, for concurrency and trigger tests.
 - `tests/browser` covers whole flows in Chrome with a new synthetic person per test. Add to it when a flow changes.
-- Money tied to a goal goes through `internal/goals`. Lock order: due payment, goals, accounts.
+- Money tied to a goal goes through `internal/goals`. Lock order: debt, due payment, goals, accounts.
+- Debt payments go through `internal/debts`. Only the principal lowers a debt, and an unknown split stays empty.
 - Never put real family data in code, seeds, tests, or Git.
 - Technical decision and open items: `docs/adr-001-technical-foundation.md`.
