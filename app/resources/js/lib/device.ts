@@ -7,6 +7,7 @@ interface InstallPrompt extends Event {
 const installPrompt = ref<InstallPrompt | null>(null);
 
 export function startDevice() {
+    if (typeof window === 'undefined') return;
     window.addEventListener('beforeinstallprompt', (event) => {
         event.preventDefault();
         installPrompt.value = event as InstallPrompt;
