@@ -20,7 +20,7 @@ function confirm() {
         class="m-auto w-[min(420px,calc(100vw-32px))] rounded-lg p-6 backdrop:bg-ink/55"
     >
         <h2 class="text-xl font-extrabold">{{ title }}</h2>
-        <p class="mt-2 mb-5"><slot /></p>
+        <div class="mt-2 mb-5"><slot /></div>
         <button type="button" class="btn-primary btn-danger" @click="confirm">{{ action }}</button>
         <button type="button" class="link mt-2 w-full justify-center" autofocus @click="dialog?.close()">
             Cancelar

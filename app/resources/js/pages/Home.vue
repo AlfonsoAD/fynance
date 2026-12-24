@@ -1,12 +1,24 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import MonthRuler from '@/components/MonthRuler.vue';
+import MovementRow from '@/components/MovementRow.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatMoney } from '@/lib/money';
-import type { Account, Member, Workspace } from '@/types';
+import type { Account, Member, MonthSummary, Movement, Workspace } from '@/types';
 
-const props = defineProps<{ workspace: Workspace; accounts: Account[]; available: string; members?: Member[] }>();
+const props = defineProps<{
+    workspace: Workspace;
+    accounts: Account[];
+    available: string;
+    members?: Member[];
+    month: MonthSummary;
+    recent: Movement[];
+    today: string;
+}>();
 
+const base = computed(() => `/w/${props.workspace.id}`);
+const hasCard = computed(() => props.accounts.some((a) => a.subtype === 'credit'));
 const isFamily = computed(() => props.workspace.kind === 'family');
 const canManage = computed(() => props.workspace.role !== 'member');
 const liquid = computed(() => props.accounts.filter((a) => a.is_liquid));
@@ -26,21 +38,28 @@ const total = computed(() => formatMoney(props.available).split('.'));
                 v-if="accounts.length"
                 class="grid gap-x-14 gap-y-3.5 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:items-end"
             >
-                <p
-                    class="text-[clamp(44px,14vw,68px)] leading-[1.05] font-extrabold tracking-[-0.03em] tabular-nums md:text-[clamp(64px,9vw,104px)]"
-                >
-                    {{ total[0] }}<small class="text-[0.5em] tracking-normal">.{{ total[1] }}</small>
-                </p>
-                <ul>
-                    <li
-                        v-for="account in liquid"
-                        :key="account.id"
-                        class="flex justify-between gap-4 border-t border-ink/30 py-1.5"
+                <div>
+                    <p
+                        class="text-[clamp(44px,14vw,68px)] leading-[1.05] font-extrabold tracking-[-0.03em] tabular-nums md:text-[clamp(64px,9vw,104px)]"
                     >
-                        <span>{{ account.name }}</span
-                        ><span class="tabular-nums">{{ formatMoney(account.balance) }}</span>
+                        {{ total[0] }}<small class="text-[0.5em] tracking-normal">.{{ total[1] }}</small>
+                    </p>
+                    <p class="mt-2 font-semibold tabular-nums">
+                        Este mes entró {{ formatMoney(month.in) }} y salió {{ formatMoney(month.out) }}
+                    </p>
+                </div>
+                <ul>
+                    <li v-for="account in liquid" :key="account.id" class="border-t border-ink/30 py-1.5">
+                        <span class="flex justify-between gap-4">
+                            <span>{{ account.name }}</span
+                            ><span class="tabular-nums">{{ formatMoney(account.balance) }}</span>
+                        </span>
+                        <span v-if="account.balance.startsWith('-')" class="text-[15px] font-semibold"
+                            >Revisa si falta un movimiento.</span
+                        >
                     </li>
                 </ul>
+                <MonthRuler class="md:col-span-2" :today="today" :spent-days="month.spent_days" />
             </div>
             <p v-else class="mt-1 text-[30px] leading-tight font-extrabold md:text-[40px]">Aún no hay cuentas</p>
         </template>
@@ -52,26 +71,58 @@ const total = computed(() => formatMoney(props.available).split('.'));
             </template>
             <p v-else>Quien administra el hogar todavía no agrega el fondo.</p>
         </div>
-        <div v-else class="columns pt-8">
-            <section>
-                <h2 class="section-title">{{ other.length ? 'Ahorro y tarjetas' : 'Tus cuentas' }}</h2>
-                <ul>
-                    <li v-for="account in other" :key="account.id" class="row">
-                        <span class="font-semibold">{{ account.name }}</span>
-                        <span class="amount"
-                            >{{ account.subtype === 'credit' ? 'Debes ' : '' }}{{ formatMoney(account.balance) }}</span
+        <div v-else class="columns">
+            <div class="pt-5">
+                <Link :href="`${base}/movements/create`" class="btn-primary"
+                    >Registrar gasto{{ isFamily ? ' del hogar' : '' }}</Link
+                >
+                <div class="mt-1.5 flex flex-wrap gap-x-6">
+                    <Link :href="`${base}/movements/create?type=income`" class="link">Registrar ingreso</Link>
+                    <Link v-if="accounts.length > 1" :href="`${base}/movements/create?type=transfer`" class="link">
+                        {{ hasCard ? 'Mover dinero o pagar tarjeta' : 'Mover dinero' }}
+                    </Link>
+                </div>
+                <section class="mt-8">
+                    <div class="section-title flex items-baseline justify-between">
+                        <h2>Lo último</h2>
+                        <Link :href="`${base}/history`" class="text-[17px] font-semibold underline underline-offset-4"
+                            >Ver todo</Link
                         >
-                    </li>
-                </ul>
-                <Link :href="`/w/${workspace.id}/accounts`" class="link mt-2">Ver y administrar cuentas</Link>
-            </section>
-            <section v-if="members" class="mt-9 md:mt-0">
-                <h2 class="section-title">Quiénes participan</h2>
-                <ul>
-                    <li v-for="member in members" :key="member.id" class="row font-semibold">{{ member.name }}</li>
-                </ul>
-                <Link :href="`/w/${workspace.id}/members`" class="link mt-2">Ver integrantes</Link>
-            </section>
+                    </div>
+                    <ul>
+                        <MovementRow
+                            v-for="movement in recent"
+                            :key="movement.id"
+                            :movement="movement"
+                            :workspace="workspace"
+                            :today="today"
+                            show-date
+                        />
+                    </ul>
+                    <p v-if="!recent.length" class="pt-3">Aún no hay movimientos.</p>
+                </section>
+            </div>
+            <div class="pt-9 md:pt-8">
+                <section v-if="other.length" class="mb-9">
+                    <h2 class="section-title">Ahorro y tarjetas</h2>
+                    <ul>
+                        <li v-for="account in other" :key="account.id" class="row">
+                            <span class="font-semibold">{{ account.name }}</span>
+                            <span class="amount"
+                                >{{ account.subtype === 'credit' ? 'Debes ' : ''
+                                }}{{ formatMoney(account.balance) }}</span
+                            >
+                        </li>
+                    </ul>
+                </section>
+                <section v-if="members">
+                    <h2 class="section-title">Quiénes participan</h2>
+                    <ul>
+                        <li v-for="member in members" :key="member.id" class="row font-semibold">{{ member.name }}</li>
+                    </ul>
+                </section>
+                <Link :href="`${base}/accounts`" class="link mt-2">Ver cuentas</Link>
+            </div>
         </div>
     </AppLayout>
 </template>

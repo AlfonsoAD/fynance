@@ -1,0 +1,165 @@
+// Package movements records and corrects the expenses, income, and transfers people enter.
+package movements
+
+import (
+	"context"
+	"errors"
+	"uuid"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/numeric"
+
+	"app/internal/calendar"
+	"app/internal/ledger"
+)
+
+const (
+	Expense  = "expense"
+	Income   = "income"
+	Transfer = "transfer"
+)
+
+var (
+	ErrAmount      = errors.New("movements: amount must be positive")
+	ErrDate        = errors.New("movements: date is in the future")
+	ErrAccount     = errors.New("movements: invalid account")
+	ErrCategory    = errors.New("movements: invalid category")
+	ErrSameAccount = errors.New("movements: accounts must differ")
+	ErrClosed      = errors.New("movements: already corrected or canceled")
+	ErrNotEditable = errors.New("movements: this kind can't be changed here")
+	ErrArchived    = errors.New("movements: an account is archived")
+)
+
+type Input struct {
+	Type       string
+	Amount     numeric.Decimal
+	AccountID  uuid.UUID
+	CategoryID uuid.UUID
+	ToID       uuid.UUID
+	Date       date.Date
+	Memo       string
+}
+
+func Record(ctx context.Context, actor int64, workspace, key uuid.UUID, in Input) (uuid.UUID, error) {
+	movement, err := build(ctx, workspace, in)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+	ids, err := ledger.Post(ctx, actor, key, "movement.record", movement)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+	return ids[0], nil
+}
+
+// Correct reverses the original on its own date and posts the replacement in the same transaction.
+func Correct(ctx context.Context, actor int64, workspace, key uuid.UUID, original Movement, in Input) (uuid.UUID, error) {
+	reversal, err := reverse(workspace, original, "")
+	if err != nil {
+		return uuid.Nil(), err
+	}
+	replacement, err := build(ctx, workspace, in)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+	replacement.Replaces = &original.ID
+	ids, err := ledger.Post(ctx, actor, key, "movement.correct", reversal, replacement)
+	if err != nil {
+		return uuid.Nil(), closedError(err)
+	}
+	return db.SelectOne[uuid.UUID](ctx, `select id from transactions where workspace_id = ? and replaces_id = ? and id in (?, ?)`,
+		workspace, original.ID, ids[0], ids[1])
+}
+
+func Cancel(ctx context.Context, actor int64, workspace, key uuid.UUID, original Movement, reason string) error {
+	reversal, err := reverse(workspace, original, reason)
+	if err != nil {
+		return err
+	}
+	_, err = ledger.Post(ctx, actor, key, "movement.cancel", reversal)
+	return closedError(err)
+}
+
+func build(ctx context.Context, workspace uuid.UUID, in Input) (ledger.Movement, error) {
+	m := ledger.Movement{WorkspaceID: workspace, Kind: in.Type, OccurredOn: in.Date, Memo: in.Memo}
+	if in.Amount.Sign() <= 0 {
+		return m, ErrAmount
+	}
+	if in.Date.After(calendar.Today(ctx)) {
+		return m, ErrDate
+	}
+	account, err := kindOf(ctx, workspace, in.AccountID)
+	if err != nil {
+		return m, err
+	}
+	if account != "asset" && (account != "liability" || in.Type != Expense) {
+		return m, ErrAccount
+	}
+
+	debit, credit := in.CategoryID, in.AccountID
+	switch in.Type {
+	case Expense, Income:
+		category, err := kindOf(ctx, workspace, in.CategoryID)
+		if err != nil {
+			return m, err
+		}
+		if category != in.Type {
+			return m, ErrCategory
+		}
+		if in.Type == Income {
+			debit, credit = credit, debit
+		}
+	case Transfer:
+		if in.ToID == in.AccountID {
+			return m, ErrSameAccount
+		}
+		to, err := kindOf(ctx, workspace, in.ToID)
+		if err != nil {
+			return m, err
+		}
+		if to != "asset" && to != "liability" {
+			return m, ErrAccount
+		}
+		if to == "liability" {
+			m.Kind = "card_payment"
+		}
+		debit = in.ToID
+	default:
+		return m, ErrNotEditable
+	}
+	m.Lines = []ledger.Line{ledger.Debit(debit, in.Amount), ledger.Credit(credit, in.Amount)}
+	return m, nil
+}
+
+// kindOf returns "" for accounts people can't pick, such as archived or system ones.
+func kindOf(ctx context.Context, workspace, id uuid.UUID) (string, error) {
+	kinds, err := db.Select[string](ctx, `select kind from accounts where id = ? and workspace_id = ? and archived_at is null
+		and subtype in ('cash','bank','savings','credit','category')`, id, workspace)
+	if err != nil || len(kinds) == 0 {
+		return "", err
+	}
+	return kinds[0], nil
+}
+
+func reverse(workspace uuid.UUID, original Movement, reason string) (ledger.Movement, error) {
+	if original.Type() == "" {
+		return ledger.Movement{}, ErrNotEditable
+	}
+	return ledger.Movement{
+		WorkspaceID: workspace, Kind: "reversal", OccurredOn: original.OccurredOn, Memo: reason, ReversalOf: &original.ID,
+		Lines: []ledger.Line{ledger.Debit(original.CreditID, original.Amount), ledger.Credit(original.DebitID, original.Amount)},
+	}, nil
+}
+
+func closedError(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case db.FailureOf(err) == db.UniqueViolation:
+		return ErrClosed
+	case errors.Is(err, ledger.ErrInvalidLine):
+		return ErrArchived
+	}
+	return err
+}

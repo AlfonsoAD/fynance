@@ -30,3 +30,6 @@ Base de datos: contenedor `fynance-pg` en `127.0.0.1:5442`, volumen `fynance-pg1
 
 ## Cambio al modelo de datos
 Una categoría es una cuenta de ingreso o gasto con `subtype = 'category'`; no hay tabla `categories`. Así el nombre vive en un solo lugar. Las aportaciones usan `subtype = 'contribution'` y no se editan desde la interfaz.
+
+## Correcciones y anulaciones
+Un movimiento registrado no se edita. Corregir crea una reversa con la fecha original y un reemplazo en la misma transacción; anular crea solo la reversa. El historial oculta la versión reemplazada, que sigue accesible desde el detalle. Una transferencia hacia una tarjeta se guarda como `card_payment` y no cuenta como gasto.

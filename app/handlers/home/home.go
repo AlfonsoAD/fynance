@@ -5,6 +5,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/internal/accounts"
+	"app/internal/calendar"
+	"app/internal/movements"
 	"app/internal/workspaces"
 )
 
@@ -25,7 +27,18 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	props := inertia.Props{"workspace": w, "accounts": list, "available": accounts.Available(list)}
+	month, err := movements.Month(r, w.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	recent, err := movements.List(r, w.ID, movements.Filter{Limit: 6})
+	if err != nil {
+		return web.Fail(err)
+	}
+	props := inertia.Props{
+		"workspace": w, "accounts": list, "available": accounts.Available(list),
+		"month": month, "recent": recent, "today": calendar.Today(r),
+	}
 	if w.IsFamily() {
 		members, err := workspaces.Members(r, w.ID)
 		if err != nil {

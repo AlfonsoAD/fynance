@@ -41,7 +41,7 @@
         @apply mx-auto w-full max-w-[600px] px-5 md:max-w-[1160px] md:px-10;
     }
     .btn-primary {
-        @apply block min-h-[58px] w-full rounded-lg bg-ink px-4 py-3 text-center text-[19px] font-extrabold text-white hover:bg-[#38383d] disabled:cursor-progress disabled:bg-[#6a6a70];
+        @apply flex min-h-[58px] w-full items-center justify-center rounded-lg bg-ink px-4 py-3 text-center text-[19px] font-extrabold text-white hover:bg-[#38383d] disabled:cursor-progress disabled:bg-[#6a6a70];
     }
     .btn-danger {
         @apply bg-out hover:bg-[#871a13];

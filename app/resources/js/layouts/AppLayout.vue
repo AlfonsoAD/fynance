@@ -7,9 +7,10 @@ import type { SharedProps, Workspace } from '@/types';
 const props = defineProps<{
     title: string;
     workspace?: Workspace | null;
-    section?: 'home' | 'more';
+    section?: 'home' | 'history' | 'more';
     back?: string;
     compact?: boolean;
+    focused?: boolean;
 }>();
 
 const page = usePage<SharedProps>();
@@ -20,6 +21,15 @@ const family = computed(() => page.props.workspaces?.find((w) => w.kind === 'fam
 const personalColor = computed(() => colorValue(user.value?.personalColor, 'corn'));
 const familyColor = computed(() => colorValue(user.value?.familyColor, 'sky'));
 const toast = computed(() => (typeof page.flash.toast === 'string' ? page.flash.toast : null));
+const recorded = computed(() => {
+    const value = page.flash.recorded as { id: string; action: keyof typeof recordedText } | undefined;
+    return value && { text: recordedText[value.action], id: value.id };
+});
+const recordedText = {
+    recorded: 'Listo, se registró.',
+    corrected: 'Listo, se corrigió.',
+    canceled: 'Se anuló. Ya no cuenta en tus saldos.',
+};
 const base = computed(() => `/w/${(props.workspace ?? personal.value)?.id}`);
 
 const tabs = computed(() => [
@@ -28,6 +38,7 @@ const tabs = computed(() => [
 ]);
 const sections = computed(() => [
     { key: 'home', label: 'Inicio', href: base.value },
+    { key: 'history', label: 'Historial', href: `${base.value}/history` },
     { key: 'more', label: 'Más', href: `${base.value}/more` },
 ]);
 </script>
@@ -58,7 +69,8 @@ const sections = computed(() => [
                 </div>
                 <nav
                     aria-label="Secciones"
-                    class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-2 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:static md:ml-auto md:flex md:gap-7 md:border-0 md:pb-0"
+                    :class="{ 'max-md:hidden': focused }"
+                    class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:static md:ml-auto md:flex md:gap-7 md:border-0 md:pb-0"
                 >
                     <Link
                         v-for="item in sections"
@@ -104,7 +116,20 @@ const sections = computed(() => [
         </div>
         <div role="status">
             <p v-if="toast" class="bg-ink py-3.5 text-white"><span class="container-page block">{{ toast }}</span></p>
+            <div v-if="recorded" class="bg-ink text-white">
+                <p class="container-page flex min-h-[54px] items-center justify-between gap-4">
+                    {{ recorded.text }}
+                    <Link
+                        v-if="section === 'home'"
+                        :href="`${base}/movements/${recorded.id}`"
+                        class="link focus-visible:outline-white"
+                        >Ver o corregir</Link
+                    >
+                </p>
+            </div>
         </div>
-        <main class="container-page flex-1 pb-[calc(100px+env(safe-area-inset-bottom))] md:pb-18"><slot /></main>
+        <main class="container-page flex-1 pb-[calc(100px+env(safe-area-inset-bottom))] md:pb-18">
+            <slot />
+        </main>
     </div>
 </template>

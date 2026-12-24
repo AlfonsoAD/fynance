@@ -1,0 +1,30 @@
+import type { Movement } from '@/types';
+
+export type Flow = 'in' | 'out' | 'neutral';
+
+export function describe(m: Movement): { title: string; detail: string; flow: Flow; sign: string } {
+    switch (m.kind) {
+        case 'expense':
+        case 'payment':
+            return { title: m.debit_name, detail: m.credit_name, flow: 'out', sign: '−' };
+        case 'income':
+            return { title: m.credit_name, detail: m.debit_name, flow: 'in', sign: '+' };
+        case 'card_payment':
+            return { title: `Pago de ${m.debit_name}`, detail: `Desde ${m.credit_name}`, flow: 'neutral', sign: '' };
+        case 'opening':
+            return {
+                title: 'Saldo inicial',
+                detail: m.credit_name === 'Saldo inicial' ? m.debit_name : m.credit_name,
+                flow: 'neutral',
+                sign: '',
+            };
+        default:
+            return { title: 'Traspaso', detail: `${m.credit_name} a ${m.debit_name}`, flow: 'neutral', sign: '' };
+    }
+}
+
+const key = (workspace: string) => `history:${workspace}`;
+
+export const rememberHistory = (workspace: string) => sessionStorage.setItem(key(workspace), window.location.search);
+export const historyUrl = (workspace: string) =>
+    `/w/${workspace}/history${sessionStorage.getItem(key(workspace)) ?? ''}`;

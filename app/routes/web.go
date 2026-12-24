@@ -15,6 +15,7 @@ import (
 	"app/handlers/invitations"
 	"app/handlers/members"
 	"app/handlers/more"
+	"app/handlers/movements"
 	"app/handlers/profile"
 	"app/handlers/sessions"
 )
@@ -39,6 +40,14 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/w/{workspace}", home.Show)
 		route.Get("/w/{workspace}/more", more.Show)
+
+		route.Get("/w/{workspace}/history", movements.Index)
+		route.Get("/w/{workspace}/movements/create", movements.Create)
+		route.Post("/w/{workspace}/movements", movements.Store)
+		route.Get("/w/{workspace}/movements/{movement}", movements.Show)
+		route.Get("/w/{workspace}/movements/{movement}/edit", movements.Edit)
+		route.Put("/w/{workspace}/movements/{movement}", movements.Update)
+		route.Post("/w/{workspace}/movements/{movement}/cancel", movements.Cancel)
 
 		route.Get("/w/{workspace}/accounts", accounts.Index)
 		route.Post("/w/{workspace}/accounts", accounts.Store)

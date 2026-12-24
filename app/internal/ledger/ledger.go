@@ -29,11 +29,13 @@ type Line struct {
 }
 
 type Movement struct {
-	WorkspaceID uuid.UUID `json:"workspace_id"`
-	Kind        string    `json:"kind"`
-	OccurredOn  date.Date `json:"occurred_on"`
-	Memo        string    `json:"memo"`
-	Lines       []Line    `json:"lines"`
+	WorkspaceID uuid.UUID  `json:"workspace_id"`
+	Kind        string     `json:"kind"`
+	OccurredOn  date.Date  `json:"occurred_on"`
+	Memo        string     `json:"memo"`
+	Lines       []Line     `json:"lines"`
+	ReversalOf  *uuid.UUID `json:"reversal_of"`
+	Replaces    *uuid.UUID `json:"replaces"`
 }
 
 func Debit(account uuid.UUID, amount numeric.Decimal) Line {
@@ -145,17 +147,21 @@ func previous(ctx context.Context, actor int64, key uuid.UUID, hash string) ([]u
 }
 
 func lockAccounts(ctx context.Context, movements []Movement) error {
-	type ref struct{ account, workspace uuid.UUID }
+	type ref struct {
+		account, workspace uuid.UUID
+		reversal           bool
+	}
 	var refs []ref
 	for _, m := range movements {
 		for _, l := range m.Lines {
-			refs = append(refs, ref{l.AccountID, m.WorkspaceID})
+			refs = append(refs, ref{l.AccountID, m.WorkspaceID, m.ReversalOf != nil})
 		}
 	}
 	slices.SortFunc(refs, func(a, b ref) int { return slices.Compare(a.account[:], b.account[:]) })
 	for _, r := range slices.Compact(refs) {
 		found, err := db.Select[uuid.UUID](ctx, `select id from accounts
-			where id = ? and workspace_id = ? and archived_at is null for update`, r.account, r.workspace)
+			where id = ? and workspace_id = ? and (archived_at is null or (? and kind in ('income','expense'))) for update`,
+			r.account, r.workspace, r.reversal)
 		if err != nil {
 			return err
 		}
@@ -167,8 +173,9 @@ func lockAccounts(ctx context.Context, movements []Movement) error {
 }
 
 func insert(ctx context.Context, actor int64, request uuid.UUID, m Movement) (uuid.UUID, error) {
-	id, err := db.SelectOne[uuid.UUID](ctx, `insert into transactions (workspace_id, request_id, kind, occurred_on, memo, created_by)
-		values (?, ?, ?, ?, nullif(?, ''), ?) returning id`, m.WorkspaceID, request, m.Kind, m.OccurredOn, m.Memo, actor)
+	id, err := db.SelectOne[uuid.UUID](ctx, `insert into transactions (workspace_id, request_id, kind, occurred_on, memo, created_by, reversal_of_id, replaces_id)
+		values (?, ?, ?, ?, nullif(?, ''), ?, ?, ?) returning id`,
+		m.WorkspaceID, request, m.Kind, m.OccurredOn, m.Memo, actor, m.ReversalOf, m.Replaces)
 	if err != nil {
 		return id, err
 	}

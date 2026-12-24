@@ -40,5 +40,16 @@
     "family": "color de Familia",
     "name": "nombre",
     "password": "contraseña",
-    "personal": "color de Personal"
+    "personal": "color de Personal",
+    "Choose a category.": "Elige en qué fue. Si no sabes, usa Otros.",
+    "Choose an account.": "Elige una cuenta.",
+    "Choose two different accounts.": "Elige dos cuentas distintas.",
+    "Choose today or an earlier date.": "Elige una fecha de hoy o anterior.",
+    "The amount must be greater than zero.": "Escribe un monto mayor que cero.",
+    "This movement was already corrected or canceled.": "Este movimiento ya se corrigió o se anuló.",
+    "One of its accounts is archived.": "Una de sus cuentas está archivada.",
+    "amount": "monto",
+    "date": "fecha",
+    "memo": "nota",
+    "The :attribute field must be a valid date.": "Escribe una fecha válida."
 }

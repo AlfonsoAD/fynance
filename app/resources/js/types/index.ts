@@ -35,6 +35,32 @@ export interface Invitation {
     role: 'admin' | 'member';
 }
 
+export interface Movement {
+    id: string;
+    kind: string;
+    occurred_on: string;
+    memo: string;
+    author: string;
+    amount: string;
+    debit_id: string;
+    debit_name: string;
+    credit_id: string;
+    credit_name: string;
+    canceled: boolean;
+    cancel_reason: string;
+    corrected: boolean;
+    replaces: string | null;
+    replaced_by: string | null;
+}
+
+export type MovementType = 'expense' | 'income' | 'transfer';
+
+export interface MonthSummary {
+    in: string;
+    out: string;
+    spent_days: number[];
+}
+
 export interface SharedProps {
     name: string;
     user: { id: number; name: string; personalColor: string; familyColor: string } | null;
