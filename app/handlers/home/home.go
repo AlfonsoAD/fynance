@@ -2,6 +2,7 @@ package home
 
 import (
 	"slices"
+	"uuid"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/numeric"
@@ -69,12 +70,12 @@ func Show(r *web.Request) *web.Response {
 			open = append(open, g)
 		}
 	}
-	reserved, err := reservedCash(r, w, list)
+	reserved, forCards, err := reservedCash(r, w, list)
 	if err != nil {
 		return web.Fail(err)
 	}
 	props := inertia.Props{
-		"goals": open, "reserved": reserved, "free": accounts.Available(list).Sub(reserved),
+		"goals": open, "reserved": reserved, "reservedForCards": forCards, "free": accounts.Available(list).Sub(reserved).Sub(forCards),
 		"workspace": w, "accounts": list, "available": accounts.Available(list),
 		"month": month, "budget": map[string]any{"planned": budget.Planned, "remaining": budget.Remaining, "month": budget.Month}, "recent": recent, "cards": cardList, "due": due[:min(len(due), 1)], "today": calendar.Today(r),
 	}
@@ -93,16 +94,28 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("Home", props)
 }
 
-// reservedCash is how much of the available money is already set aside for goals.
-func reservedCash(r *web.Request, w workspaces.Workspace, list []accounts.Account) (numeric.Decimal, error) {
-	total := numeric.MustParse("0.00")
+// reservedCash is how much of the available money is set aside for goals, and how much to pay cards goals bought with.
+func reservedCash(r *web.Request, w workspaces.Workspace, list []accounts.Account) (forGoals, forCards numeric.Decimal, err error) {
+	forGoals, forCards = numeric.MustParse("0.00"), numeric.MustParse("0.00")
+	liquid := func(id uuid.UUID) bool {
+		return slices.ContainsFunc(list, func(a accounts.Account) bool { return a.ID == id && a.IsLiquid })
+	}
 	holdings, err := goals.Holdings(r, w.ID)
+	if err != nil {
+		return forGoals, forCards, err
+	}
 	for _, h := range holdings {
-		if slices.ContainsFunc(list, func(a accounts.Account) bool { return a.ID == h.AccountID && a.IsLiquid }) {
-			total = total.Add(h.Amount)
+		if liquid(h.AccountID) {
+			forGoals = forGoals.Add(h.Amount)
 		}
 	}
-	return total, err
+	cardHolds, err := goals.CardHolds(r, w.ID)
+	for _, h := range cardHolds {
+		if liquid(h.AccountID) {
+			forCards = forCards.Add(h.Amount)
+		}
+	}
+	return forGoals, forCards, err
 }
 
 func contributionStatus(r *web.Request, w workspaces.Workspace) (*contributions.Status, error) {

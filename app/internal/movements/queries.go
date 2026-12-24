@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/internal/calendar"
+	"app/internal/goals"
 )
 
 type Movement struct {
@@ -71,7 +72,7 @@ const selectMovements = `
 		coalesce(cu.name, '') as contributor, c1.workspace_id as household_id
 	from transactions t
 	left join concepts k on k.id = t.concept_id
-	left join goals gl on t.kind = 'expense' and gl.id = (select ge.goal_id from goal_entries ge where ge.transaction_id = t.id and ge.reversed_at is null limit 1)
+	left join goals gl on t.kind in ('expense','refund','transfer') and gl.id = (select ge.goal_id from goal_entries ge where ge.transaction_id = t.id and ge.reversed_at is null limit 1)
 	left join contributions c1 on t.kind = 'contribution' and t.id in (c1.family_transaction_id, c1.personal_transaction_id)
 	left join workspace_members cm on cm.id = c1.member_id
 	left join users cu on cu.id = cm.user_id
@@ -176,11 +177,12 @@ type ConceptOption struct {
 	CategoryID uuid.UUID `json:"category_id"`
 }
 
-// GoalOption is a goal with money set aside in this workspace.
+// GoalOption is an open goal that holds or has used money of this workspace.
 type GoalOption struct {
 	ID   uuid.UUID       `json:"id"`
 	Name string          `json:"name"`
 	Held numeric.Decimal `json:"held"`
+	Used numeric.Decimal `json:"used"`
 }
 
 type Options struct {
@@ -188,6 +190,7 @@ type Options struct {
 	Categories []Option        `json:"categories"`
 	Concepts   []ConceptOption `json:"concepts"`
 	Goals      []GoalOption    `json:"goals"`
+	Holdings   []goals.Holding `json:"holdings"`
 	LastUsed   *uuid.UUID      `json:"last_used"`
 }
 
@@ -214,8 +217,11 @@ func FormOptions(ctx context.Context, actor int64, workspace uuid.UUID) (Options
 		where workspace_id = ? and archived_at is null order by lower(name), id`, workspace); err != nil {
 		return o, err
 	}
-	if o.Goals, err = db.Select[GoalOption](ctx, `select g.id, g.name, sum(b.held)::numeric(20,2) as held from goal_balances b join goals g on g.id = b.goal_id
-		where b.account_workspace_id = ? and not b.closed and b.held > 0 group by g.id order by g.target_on nulls last, g.id`, workspace); err != nil {
+	if o.Goals, err = db.Select[GoalOption](ctx, `select g.id, g.name, sum(b.held)::numeric(20,2) as held, sum(b.used)::numeric(20,2) as used from goal_balances b join goals g on g.id = b.goal_id
+		where b.account_workspace_id = ? and not b.closed group by g.id having sum(b.held) > 0 or sum(b.used) > 0 order by g.target_on nulls last, g.id`, workspace); err != nil {
+		return o, err
+	}
+	if o.Holdings, err = goals.Holdings(ctx, workspace); err != nil {
 		return o, err
 	}
 	last, err := db.Select[uuid.UUID](ctx, `

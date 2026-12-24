@@ -170,6 +170,21 @@ export interface Goal {
     pace: { amount: string; every: 'week' | 'month' } | null;
 }
 
+export interface GoalOption {
+    id: string;
+    name: string;
+    held: string;
+    used: string;
+}
+
+export interface GoalHolding {
+    goal_id: string;
+    goal_workspace_id: string;
+    goal: string;
+    account_id: string;
+    amount: string;
+}
+
 export type MovementType = 'expense' | 'income' | 'transfer' | 'refund';
 
 export interface MonthSummary {

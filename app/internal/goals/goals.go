@@ -22,6 +22,9 @@ var (
 	ErrFree     = errors.New("goals: the account doesn't have that much free")
 	ErrHeld     = errors.New("goals: that much isn't set aside")
 	ErrGoal     = errors.New("goals: nothing set aside here for that goal")
+	ErrCardPaid = errors.New("goals: the card purchase was already paid, so the refund stays on the card")
+	ErrRefunded = errors.New("goals: the purchase has a refund tied to the goal")
+	ErrTaken    = errors.New("goals: the goal already used that money")
 )
 
 type Goal struct {
@@ -170,6 +173,7 @@ func Entries(ctx context.Context, viewer int64, workspace, goal uuid.UUID) ([]En
 			case when e.account_workspace_id = e.workspace_id or o.owner_id = ? then a.name else '' end as account
 		from goal_entries e join users u on u.id = e.created_by join workspaces o on o.id = e.account_workspace_id
 		join accounts a on a.id = e.account_id
-		where e.workspace_id = ? and e.goal_id = ? and e.reversed_at is null
-		order by e.occurred_on desc, e.id desc limit 50`, viewer, workspace, goal)
+		where e.workspace_id = ? and e.goal_id = ? and e.reversed_at is null and e.kind <> 'move_out'
+			and (e.kind <> 'move_in' or e.account_workspace_id = e.workspace_id or o.owner_id = ?)
+		order by e.occurred_on desc, e.id desc limit 50`, viewer, workspace, goal, viewer)
 }

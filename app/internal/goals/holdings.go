@@ -4,7 +4,6 @@ import (
 	"context"
 	"uuid"
 
-	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 
@@ -31,6 +30,20 @@ func Holdings(ctx context.Context, workspace uuid.UUID) ([]Holding, error) {
 	return db.Select[Holding](ctx, `select b.goal_id, b.workspace_id, g.name as goal, b.account_id, b.held
 		from goal_balances b join goals g on g.id = b.goal_id
 		where b.account_workspace_id = ? and not b.closed and b.held > 0 order by g.target_on nulls last, g.created_at, g.id, b.account_id`, workspace)
+}
+
+// CardHold is money kept to pay a card, because a goal already bought something with it.
+type CardHold struct {
+	CardID    uuid.UUID       `json:"card_id"`
+	Card      string          `json:"card"`
+	AccountID uuid.UUID       `json:"account_id"`
+	Amount    numeric.Decimal `json:"amount"`
+}
+
+func CardHolds(ctx context.Context, workspace uuid.UUID) ([]CardHold, error) {
+	return db.Select[CardHold](ctx, `select h.card_id, a.name as card, h.account_id, sum(h.amount)::numeric(20,2) as amount
+		from goal_card_holds h join accounts a on a.id = h.card_id
+		where h.account_workspace_id = ? group by h.card_id, a.name, h.account_id order by a.name, h.card_id, h.account_id`, workspace)
 }
 
 type Change struct {
@@ -98,7 +111,12 @@ func checkFree(ctx context.Context, c Change) error {
 	}
 	held, err := db.SelectOne[numeric.Decimal](ctx, `select coalesce(sum(held), 0)::numeric(20,2) from goal_balances
 		where account_workspace_id = ? and account_id = ? and not closed`, c.AccountWorkspaceID, c.AccountID)
-	if err == nil && c.Amount.Cmp(balance.Sub(held)) > 0 {
+	if err != nil {
+		return err
+	}
+	owed, err := db.SelectOne[numeric.Decimal](ctx, `select coalesce(sum(amount), 0)::numeric(20,2) from goal_card_holds
+		where account_workspace_id = ? and account_id = ?`, c.AccountWorkspaceID, c.AccountID)
+	if err == nil && c.Amount.Cmp(balance.Sub(held).Sub(owed)) > 0 {
 		err = ErrFree
 	}
 	return err
@@ -119,7 +137,7 @@ func Lock(ctx context.Context, ids ...uuid.UUID) error {
 	return err
 }
 
-// UsedBy returns the goal an expense used, or an empty ID.
+// UsedBy returns the goal a movement is tied to, or an empty ID.
 func UsedBy(ctx context.Context, workspace, movement uuid.UUID) (uuid.UUID, error) {
 	ids, err := db.Select[uuid.UUID](ctx, `select goal_id from goal_entries
 		where account_workspace_id = ? and transaction_id = ? and reversed_at is null limit 1`, workspace, movement)
@@ -127,58 +145,4 @@ func UsedBy(ctx context.Context, workspace, movement uuid.UUID) (uuid.UUID, erro
 		return uuid.Nil(), err
 	}
 	return ids[0], nil
-}
-
-// Expense is a purchase paid, in full or in part, with money set aside.
-type Expense struct {
-	MovementID uuid.UUID
-	AccountID  uuid.UUID
-	Amount     numeric.Decimal
-	Date       date.Date
-	Correcting bool // the expense already used this goal, even if it closed later
-}
-
-// Use takes what the expense cost out of the goal, first from the account that paid. The caller holds the goal's lock.
-func Use(ctx context.Context, actor int64, workspace, goal uuid.UUID, e Expense) error {
-	repeated, err := UsedBy(ctx, workspace, e.MovementID)
-	if err != nil || repeated != uuid.Nil() {
-		return err
-	}
-	type source struct {
-		GoalWorkspace uuid.UUID `db:"workspace_id"`
-		AccountID     uuid.UUID
-		Held          numeric.Decimal
-	}
-	sources, err := db.Select[source](ctx, `select workspace_id, account_id, held from goal_balances
-		where goal_id = ? and account_workspace_id = ? and held > 0 and (not closed or ?) order by account_id = ? desc, account_id`,
-		goal, workspace, e.Correcting, e.AccountID)
-	if err != nil {
-		return err
-	}
-	if len(sources) == 0 {
-		return ErrGoal
-	}
-	left := e.Amount
-	for _, s := range sources {
-		amount := s.Held
-		if left.Cmp(amount) < 0 {
-			amount = left
-		}
-		if amount.Sign() <= 0 {
-			break
-		}
-		if _, err := db.Exec(ctx, `insert into goal_entries (workspace_id, goal_id, account_workspace_id, account_id, kind, amount, occurred_on, transaction_id, created_by)
-			values (?, ?, ?, ?, 'spend', ?, ?, ?, ?)`, s.GoalWorkspace, goal, workspace, s.AccountID, amount, e.Date, e.MovementID, actor); err != nil {
-			return err
-		}
-		left = left.Sub(amount)
-	}
-	return nil
-}
-
-// Restore sets aside again what a canceled expense had used.
-func Restore(ctx context.Context, workspace, movement uuid.UUID) error {
-	_, err := db.Exec(ctx, `update goal_entries set reversed_at = now()
-		where account_workspace_id = ? and transaction_id = ? and reversed_at is null`, workspace, movement)
-	return err
 }

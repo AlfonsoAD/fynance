@@ -17,6 +17,7 @@ import (
 	"app/internal/audit"
 	"app/internal/bills"
 	"app/internal/calendar"
+	"app/internal/goals"
 	"app/internal/movements"
 	"app/internal/workspaces"
 	"app/models"
@@ -61,6 +62,7 @@ type paymentForm struct {
 	Applied numeric.Decimal `json:"applied"`
 	Settles bool            `json:"settles"`
 	Account string          `json:"account"`
+	Goal    string          `json:"goal"`
 	Date    date.Date       `json:"date"`
 }
 
@@ -211,7 +213,7 @@ func Show(r *web.Request) *web.Response {
 	}
 	return inertia.Render("Bills/Show", inertia.Props{
 		"workspace": w, "occurrence": o, "payments": payments, "candidates": candidates, "accounts": accountList,
-		"lastUsed": options.LastUsed, "canManage": w.CanManage(), "today": calendar.Today(r), "requestKey": uuid.New(),
+		"lastUsed": options.LastUsed, "goals": options.Goals, "canManage": w.CanManage(), "today": calendar.Today(r), "requestKey": uuid.New(),
 	})
 }
 
@@ -225,7 +227,7 @@ func Pay(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	err = bills.Pay(r, models.CurrentUser(r).ID, w.ID, parseID(f.Key), parseID(r.PathValue("occurrence")),
-		bills.Expense{Amount: f.Amount, AccountID: parseID(f.Account), Date: f.Date}, bills.Settlement{Settles: f.Settles, Applied: f.Applied})
+		bills.Expense{Amount: f.Amount, AccountID: parseID(f.Account), GoalID: parseID(f.Goal), Date: f.Date}, bills.Settlement{Settles: f.Settles, Applied: f.Applied})
 	return respond(r, w, err, "Payment recorded.")
 }
 
@@ -277,6 +279,7 @@ func respond(r *web.Request, w workspaces.Workspace, err error, message string) 
 		{bills.ErrCategory, "category", "Choose a category."},
 		{bills.ErrConcept, "concept", "Choose one of the details of that category."},
 		{movements.ErrCategory, "payment", "Its category is archived. Edit the payment first."},
+		{goals.ErrGoal, "goal", "That goal no longer has money set aside here."},
 		{bills.ErrApplied, "applied", "That is more than what is left."},
 		{bills.ErrSettled, "payment", "This was already paid or skipped."},
 		{bills.ErrPaid, "payment", "It already has payments."},

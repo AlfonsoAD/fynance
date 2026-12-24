@@ -71,6 +71,13 @@ func Index(r *web.Request) *web.Response {
 			elsewhere = append(elsewhere, h)
 		}
 	}
+	cardHolds, err := goals.CardHolds(r, w.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	for _, h := range cardHolds {
+		held[h.AccountID] = held[h.AccountID].Add(h.Amount)
+	}
 	short := []shortfall{}
 	for _, a := range accountList {
 		if amount := held[a.ID]; amount.Cmp(a.Balance) > 0 && amount.Sign() > 0 {
@@ -78,7 +85,7 @@ func Index(r *web.Request) *web.Response {
 		}
 	}
 	return inertia.Render("Goals/Index", inertia.Props{
-		"workspace": w, "goals": list, "elsewhere": elsewhere, "short": short, "canManage": w.CanManage(), "today": calendar.Today(r),
+		"workspace": w, "goals": list, "elsewhere": elsewhere, "short": short, "cardHolds": cardHolds, "canManage": w.CanManage(), "today": calendar.Today(r),
 	})
 }
 

@@ -35,6 +35,7 @@ const props = defineProps<{
     due: Occurrence[];
     goals: Goal[];
     reserved: string;
+    reservedForCards: string;
     free: string;
     budget: { planned: boolean; remaining: string; month: string };
     today: string;
@@ -52,6 +53,14 @@ const budgetNote = computed(() => {
         ? `Superado por ${formatMoney(remaining.slice(1))}`
         : `Quedan ${formatMoney(remaining)}`;
 });
+const setAside = computed(() =>
+    [
+        { amount: props.reserved, use: 'para metas' },
+        { amount: props.reservedForCards, use: 'para pagar tarjetas' },
+    ]
+        .filter((s) => compareMoney(s.amount, '0.00') > 0)
+        .map((s) => `${formatMoney(s.amount)} ${s.use}`),
+);
 const total = computed(() => formatMoney(props.available).split('.'));
 </script>
 
@@ -73,8 +82,8 @@ const total = computed(() => formatMoney(props.available).split('.'));
                     >
                         {{ total[0] }}<small class="text-[0.5em] tracking-normal">.{{ total[1] }}</small>
                     </p>
-                    <p v-if="compareMoney(reserved, '0.00') > 0" class="mt-2 font-semibold tabular-nums">
-                        {{ formatMoney(reserved) }} apartados para metas.
+                    <p v-if="setAside.length" class="mt-2 font-semibold tabular-nums">
+                        Apartados: {{ setAside.join(' y ') }}.
                         {{
                             free.startsWith('-')
                                 ? `Apartaste ${formatMoney(free.slice(1))} de más.`

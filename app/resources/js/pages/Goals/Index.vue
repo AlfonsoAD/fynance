@@ -4,12 +4,13 @@ import { computed } from 'vue';
 import GoalRow from '@/components/GoalRow.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatMoney, sumMoney } from '@/lib/money';
-import type { Goal, Workspace } from '@/types';
+import type { Goal, GoalHolding, Workspace } from '@/types';
 
 const props = defineProps<{
     workspace: Workspace;
     goals: Goal[];
-    elsewhere: { goal_id: string; goal_workspace_id: string; goal: string; account_id: string; amount: string }[];
+    elsewhere: GoalHolding[];
+    cardHolds: { card_id: string; card: string; account_id: string; amount: string }[];
     short: { account: string; held: string; balance: string }[];
     canManage: boolean;
     today: string;
@@ -20,6 +21,15 @@ const isFamily = computed(() => props.workspace.kind === 'family');
 const open = computed(() => props.goals.filter((g) => !g.closed));
 const closed = computed(() => props.goals.filter((g) => g.closed));
 const total = computed(() => formatMoney(sumMoney(open.value.map((g) => g.held))).split('.'));
+const cards = computed(() => {
+    const byCard = new Map<string, { id: string; name: string; amounts: string[] }>();
+    for (const h of props.cardHolds) {
+        const entry = byCard.get(h.card_id) ?? { id: h.card_id, name: h.card, amounts: [] };
+        entry.amounts.push(h.amount);
+        byCard.set(h.card_id, entry);
+    }
+    return [...byCard.values()];
+});
 const family = computed(() => {
     const byGoal = new Map<string, { id: string; workspace: string; name: string; amounts: string[] }>();
     for (const h of props.elsewhere) {
@@ -90,6 +100,22 @@ const family = computed(() => {
                             >
                         </li>
                     </ul>
+                </section>
+                <section v-if="cards.length" class="mb-9 max-md:pt-6">
+                    <h2 class="section-title">Apartado para pagar tarjetas</h2>
+                    <ul>
+                        <li v-for="c in cards" :key="c.id">
+                            <Link :href="`${base}/cards/${c.id}`" class="row group">
+                                <span class="min-w-0 font-semibold wrap-anywhere group-hover:underline">{{
+                                    c.name
+                                }}</span>
+                                <span class="amount">{{ formatMoney(sumMoney(c.amounts)) }}</span>
+                            </Link>
+                        </li>
+                    </ul>
+                    <p class="pt-3 text-[15px] text-muted">
+                        Son compras de tus metas que todavía debes. Este apartado baja conforme pagas la tarjeta.
+                    </p>
                 </section>
                 <section v-if="family.length" class="mb-9 max-md:pt-6">
                     <h2 class="section-title">Apartado para la familia</h2>

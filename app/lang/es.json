@@ -124,5 +124,8 @@
     "Money set aside.": "Dinero apartado.",
     "That money is free again.": "Ese dinero vuelve a estar libre.",
     "That goal no longer has money set aside here.": "Esa meta ya no tiene dinero apartado aquí.",
-    "Take the money set aside here out of your goals before archiving it.": "Antes de archivarla, saca de tus metas el dinero apartado aquí."
+    "Take the money set aside here out of your goals before archiving it.": "Aquí hay dinero apartado para una meta o para pagar una tarjeta. Libéralo antes de archivarla.",
+    "You already paid for that purchase, so the refund stays as credit on your card. Choose No.": "Esa compra ya está pagada, así que la devolución queda a favor en tu tarjeta. Elige No.",
+    "This expense has a refund that went back to its goal. Cancel the refund first.": "Este gasto tiene una devolución que regresó a su meta. Anula primero la devolución.",
+    "The goal already used that money. Change that other movement first.": "La meta ya usó ese dinero. Cambia primero ese otro movimiento."
 }

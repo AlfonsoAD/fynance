@@ -54,7 +54,7 @@ const rows = computed(() => {
 
 const refundUrl = computed(() => {
     const m = props.movement;
-    return `${base}/movements/create?type=refund&category=${m.debit_id}&account=${m.credit_id}&amount=${m.amount}${m.concept_id ? `&concept=${m.concept_id}` : ''}`;
+    return `${base}/movements/create?type=refund&category=${m.debit_id}&account=${m.credit_id}&amount=${m.amount}${m.concept_id ? `&concept=${m.concept_id}` : ''}${m.goal_id ? `&goal=${m.goal_id}` : ''}`;
 });
 const cancel = () => form.post(`${base}/movements/${props.movement.id}/cancel`, { preserveScroll: true });
 </script>

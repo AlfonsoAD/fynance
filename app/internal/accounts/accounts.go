@@ -125,7 +125,8 @@ func Archive(ctx context.Context, workspace, id uuid.UUID) error {
 		if pending {
 			return ErrHasBalance
 		}
-		reserved, err := db.SelectOne[bool](ctx, `select exists (select 1 from goal_balances where account_workspace_id = ? and account_id = ? and not closed and held > 0)`, workspace, id)
+		reserved, err := db.SelectOne[bool](ctx, `select exists (select 1 from goal_balances where account_workspace_id = ? and account_id = ? and not closed and held > 0)
+			or exists (select 1 from goal_card_holds where account_workspace_id = ? and account_id = ?)`, workspace, id, workspace, id)
 		if err != nil {
 			return err
 		}

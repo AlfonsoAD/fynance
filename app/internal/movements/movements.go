@@ -40,7 +40,7 @@ type Input struct {
 	AccountID  uuid.UUID
 	CategoryID uuid.UUID
 	ConceptID  uuid.UUID // optional part of the category
-	GoalID     uuid.UUID // optional money set aside that an expense uses
+	GoalID     uuid.UUID // optional goal whose money is used, returned, or moved
 	ToID       uuid.UUID
 	Date       date.Date
 	Memo       string
@@ -51,7 +51,8 @@ func Record(ctx context.Context, actor int64, workspace, key uuid.UUID, in Input
 	if err != nil {
 		return uuid.Nil(), err
 	}
-	if in.goal() == uuid.Nil() {
+	goal := in.goal(movement.Kind)
+	if goal == uuid.Nil() {
 		ids, err := ledger.Post(ctx, actor, key, "movement.record", movement)
 		if err != nil {
 			return uuid.Nil(), err
@@ -59,14 +60,14 @@ func Record(ctx context.Context, actor int64, workspace, key uuid.UUID, in Input
 		return ids[0], nil
 	}
 	return db.TransactionValueWithAttempts(ctx, 3, func(ctx context.Context) (uuid.UUID, error) {
-		if err := goals.Lock(ctx, in.GoalID); err != nil {
+		if err := goals.Lock(ctx, goal); err != nil {
 			return uuid.Nil(), err
 		}
-		ids, err := ledger.Post(ctx, actor, key, "movement.record:"+in.GoalID.String(), movement)
+		ids, err := ledger.Post(ctx, actor, key, "movement.record:"+goal.String(), movement)
 		if err != nil {
 			return uuid.Nil(), err
 		}
-		return ids[0], goals.Use(ctx, actor, workspace, in.GoalID, in.spending(ids[0]))
+		return ids[0], goals.Attach(ctx, actor, workspace, goal, in.tie(movement.Kind, ids[0]))
 	})
 }
 
@@ -81,6 +82,7 @@ func Correct(ctx context.Context, actor int64, workspace, key uuid.UUID, origina
 		return uuid.Nil(), err
 	}
 	replacement.Replaces = &original.ID
+	goal := in.goal(replacement.Kind)
 	id, err := db.TransactionValueWithAttempts(ctx, 3, func(ctx context.Context) (uuid.UUID, error) {
 		if err := lockBill(ctx, workspace, original.ID); err != nil {
 			return uuid.Nil(), err
@@ -89,12 +91,12 @@ func Correct(ctx context.Context, actor int64, workspace, key uuid.UUID, origina
 		if err != nil {
 			return uuid.Nil(), err
 		}
-		if err := goals.Lock(ctx, used, in.goal()); err != nil {
+		if err := goals.Lock(ctx, used, goal); err != nil {
 			return uuid.Nil(), err
 		}
 		operation := "movement.correct"
-		if in.goal() != uuid.Nil() {
-			operation += ":" + in.GoalID.String()
+		if goal != uuid.Nil() {
+			operation += ":" + goal.String()
 		}
 		ids, err := ledger.Post(ctx, actor, key, operation, reversal, replacement)
 		if err != nil {
@@ -108,12 +110,15 @@ func Correct(ctx context.Context, actor int64, workspace, key uuid.UUID, origina
 		if err := goals.Restore(ctx, workspace, original.ID); err != nil {
 			return id, err
 		}
-		if in.goal() != uuid.Nil() {
-			expense := in.spending(id)
-			expense.Correcting = used == in.GoalID
-			if err := goals.Use(ctx, actor, workspace, in.GoalID, expense); err != nil {
+		if goal != uuid.Nil() {
+			tie := in.tie(replacement.Kind, id)
+			tie.Correcting = used == goal
+			if err := goals.Attach(ctx, actor, workspace, goal, tie); err != nil {
 				return id, err
 			}
+		}
+		if err := goals.CheckNotTaken(ctx, workspace, used); err != nil {
+			return id, err
 		}
 		return id, moveBill(ctx, workspace, original, id, in)
 	})
@@ -142,20 +147,24 @@ func Cancel(ctx context.Context, actor int64, workspace, key uuid.UUID, original
 		if err := goals.Restore(ctx, workspace, original.ID); err != nil {
 			return err
 		}
+		if err := goals.CheckNotTaken(ctx, workspace, used); err != nil {
+			return err
+		}
 		_, err = releaseBill(ctx, workspace, original.ID)
 		return err
 	}))
 }
 
-func (in Input) goal() uuid.UUID {
-	if in.Type != Expense {
+// goal ignores the choice for income and card payments, which never change what is set aside.
+func (in Input) goal(kind string) uuid.UUID {
+	if kind != Expense && kind != Refund && kind != Transfer {
 		return uuid.Nil()
 	}
 	return in.GoalID
 }
 
-func (in Input) spending(movement uuid.UUID) goals.Expense {
-	return goals.Expense{MovementID: movement, AccountID: in.AccountID, Amount: in.Amount, Date: in.Date}
+func (in Input) tie(kind string, movement uuid.UUID) goals.Movement {
+	return goals.Movement{ID: movement, Kind: kind, AccountID: in.AccountID, ToID: in.ToID, Amount: in.Amount, Date: in.Date}
 }
 
 func build(ctx context.Context, workspace uuid.UUID, in Input) (ledger.Movement, error) {

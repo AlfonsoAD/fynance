@@ -87,6 +87,7 @@ type Settlement struct {
 type Expense struct {
 	Amount    numeric.Decimal
 	AccountID uuid.UUID
+	GoalID    uuid.UUID
 	Date      date.Date
 }
 
@@ -96,7 +97,7 @@ func Pay(ctx context.Context, actor int64, workspace, key, occurrence uuid.UUID,
 		if err != nil {
 			return err
 		}
-		in := movements.Input{Type: movements.Expense, Amount: e.Amount, AccountID: e.AccountID, CategoryID: o.CategoryID, Date: e.Date, Memo: o.Name}
+		in := movements.Input{Type: movements.Expense, Amount: e.Amount, AccountID: e.AccountID, CategoryID: o.CategoryID, GoalID: e.GoalID, Date: e.Date, Memo: o.Name}
 		if o.ConceptID != nil {
 			in.ConceptID = *o.ConceptID
 			if strings.EqualFold(o.Concept, o.Name) {

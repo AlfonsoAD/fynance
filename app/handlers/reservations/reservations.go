@@ -156,6 +156,10 @@ func sources(r *web.Request, w workspaces.Workspace, goal uuid.UUID) ([]source, 
 		if err != nil {
 			return nil, err
 		}
+		cardHolds, err := goals.CardHolds(r, space.ID)
+		if err != nil {
+			return nil, err
+		}
 		for _, a := range found {
 			if a.Subtype == "credit" || a.Subtype == "debt" {
 				continue
@@ -168,6 +172,11 @@ func sources(r *web.Request, w workspaces.Workspace, goal uuid.UUID) ([]source, 
 				s.Free = s.Free.Sub(h.Amount)
 				if h.GoalID == goal {
 					s.Held = s.Held.Add(h.Amount)
+				}
+			}
+			for _, h := range cardHolds {
+				if h.AccountID == a.ID {
+					s.Free = s.Free.Sub(h.Amount)
 				}
 			}
 			list = append(list, s)

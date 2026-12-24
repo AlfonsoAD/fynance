@@ -13,7 +13,7 @@ const props = defineProps<{
     shares: { name: string; fund: boolean; saved: string }[];
     entries: {
         id: string;
-        kind: 'reserve' | 'release' | 'spend';
+        kind: 'reserve' | 'release' | 'spend' | 'refund' | 'move_in';
         amount: string;
         occurred_on: string;
         author: string;
@@ -31,7 +31,14 @@ const isFamily = computed(() => props.workspace.kind === 'family');
 const positive = (amount: string) => compareMoney(amount, '0.00') > 0;
 const total = computed(() => formatMoney(props.goal.saved).split('.'));
 const canRelease = computed(() => positive(props.mine) || (props.canManage && positive(props.fund)));
-const labels = { reserve: 'Apartado', release: 'Sacado', spend: 'Usado en un gasto' };
+const labels = {
+    reserve: 'Apartado',
+    release: 'Sacado',
+    spend: 'Usado en un gasto',
+    refund: 'Devuelto',
+    move_in: 'Movido a otra cuenta',
+};
+const signs = { reserve: '+', release: '−', spend: '−', refund: '+', move_in: '' };
 const entryNote = (e: (typeof props.entries)[number]) =>
     [shortDate(e.occurred_on, props.today), isFamily.value && e.author, e.account].filter(Boolean).join(' · ');
 </script>
@@ -103,9 +110,7 @@ const entryNote = (e: (typeof props.entries)[number]) =>
                                 <span class="block font-semibold">{{ labels[e.kind] }}</span>
                                 <span class="text-[15px] text-muted">{{ entryNote(e) }}</span>
                             </span>
-                            <span class="amount"
-                                >{{ e.kind === 'reserve' ? '+' : '−' }}{{ formatMoney(e.amount) }}</span
-                            >
+                            <span class="amount">{{ signs[e.kind] }}{{ formatMoney(e.amount) }}</span>
                         </li>
                     </ul>
                     <p v-if="!entries.length" class="pt-3">Aún no hay dinero apartado.</p>

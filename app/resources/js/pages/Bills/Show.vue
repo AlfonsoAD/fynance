@@ -9,9 +9,10 @@ import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dueNote, inCurrency } from '@/lib/bills';
 import { shortDate } from '@/lib/dates';
+import { heldChoices } from '@/lib/goals';
 import { compareMoney, formatMoney, parseMoney } from '@/lib/money';
 import { editableAmount, useMoneyForm } from '@/lib/moneyForm';
-import type { Account, BillPayment, Movement, Occurrence, Workspace } from '@/types';
+import type { Account, BillPayment, GoalOption, Movement, Occurrence, Workspace } from '@/types';
 
 const props = defineProps<{
     workspace: Workspace;
@@ -20,6 +21,7 @@ const props = defineProps<{
     candidates: Movement[];
     accounts: Account[];
     lastUsed: string | null;
+    goals: GoalOption[];
     canManage: boolean;
     today: string;
     requestKey: string;
@@ -41,8 +43,10 @@ const form = useForm({
     applied: '0',
     settles: false,
     account: accounts.find((a) => a.value === props.lastUsed)?.value ?? accounts[0]?.value ?? '',
+    goal: '',
     date: props.today,
 });
+const goals = heldChoices(props.goals);
 const link = useForm({ movement: '', applied: '0', settles: false });
 const { amount, failure, send } = useMoneyForm(form, isDollars ? '' : editableAmount(o.remaining));
 const dollars = ref(editableAmount(o.remaining));
@@ -184,6 +188,13 @@ function submit() {
                         { value: 'all', label: 'Sí, salió en eso' },
                         { value: 'part', label: 'No, falta el resto' },
                     ]"
+                />
+                <ChoiceGroup
+                    v-if="mode === 'pay' && goals.length"
+                    v-model="form.goal"
+                    label="¿Usas dinero de una meta?"
+                    :options="[{ value: '', label: 'No' }, ...goals]"
+                    :error="errors.goal"
                 />
                 <TextField
                     v-if="mode === 'pay'"

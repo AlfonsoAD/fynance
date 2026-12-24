@@ -6,16 +6,11 @@ import ChoiceGroup from '@/components/ChoiceGroup.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { heldChoices } from '@/lib/goals';
 import { conceptChoices } from '@/lib/movements';
-import { formatMoney, parseMoney } from '@/lib/money';
+import { compareMoney, formatMoney, parseMoney } from '@/lib/money';
 import { editableAmount, useMoneyForm } from '@/lib/moneyForm';
-import type { Concept, Movement, MovementType, Workspace } from '@/types';
-
-interface GoalOption {
-    id: string;
-    name: string;
-    held: string;
-}
+import type { Concept, GoalHolding, GoalOption, Movement, MovementType, Workspace } from '@/types';
 
 interface Option {
     id: string;
@@ -31,6 +26,7 @@ const props = defineProps<{
         categories: Option[];
         concepts: Concept[];
         goals: GoalOption[];
+        holdings: GoalHolding[];
         last_used: string | null;
     };
     original: Movement | null;
@@ -90,15 +86,6 @@ const initialCategory = known(
     original ? (moneyIn ? original.credit_id : original.debit_id) : preset.get('category'),
 );
 
-const goals = props.type === 'expense' ? goalChoices() : [];
-
-function goalChoices() {
-    const list = props.options.goals.map((g) => ({ value: g.id, label: `${g.name} (${formatMoney(g.held)})` }));
-    if (original?.goal_id && !list.some((g) => g.value === original.goal_id))
-        list.unshift({ value: original.goal_id, label: original.goal });
-    return list.length ? [{ value: '', label: 'No' }, ...list] : [];
-}
-
 const amountField = ref<InstanceType<typeof AmountField>>();
 const showAll = ref(categories.findIndex((c) => c.value === initialCategory) > 4);
 const showDetails = ref(!!original?.memo);
@@ -111,7 +98,7 @@ const form = useForm({
         : known(sources, preset.get('account')) || known(sources, props.options.last_used) || (sources[0]?.value ?? ''),
     category: initialCategory,
     concept: original?.concept_id ?? preset.get('concept') ?? '',
-    goal: known(goals, original ? original.goal_id : preset.get('goal')),
+    goal: (original ? original.goal_id : preset.get('goal')) ?? '',
     to: known(targets, original?.debit_id ?? preset.get('to')),
     date: original?.occurred_on ?? props.today,
     memo: original?.memo ?? '',
@@ -120,10 +107,44 @@ const { amount, failure, send } = useMoneyForm(
     form,
     editableAmount(original?.amount ?? parseMoney(preset.get('amount') ?? '')),
 );
+const goalQuestion = {
+    expense: '¿Usas dinero de una meta?',
+    refund: '¿Regresa a una meta?',
+    transfer: '¿Es dinero de una meta?',
+    income: '',
+}[props.type];
+const goals = computed(() => {
+    const list = goalChoices();
+    const own = original?.goal_id;
+    const canKeep = props.type !== 'transfer' || (form.account === original?.credit_id && movesToAsset.value);
+    if (own && canKeep && !list.some((g) => g.value === own)) list.unshift({ value: own, label: original.goal });
+    return list.length ? [{ value: '', label: 'No' }, ...list] : [];
+});
+const movesToAsset = computed(() => props.options.accounts.some((a) => a.id === form.to && a.kind === 'asset'));
+
+function goalChoices() {
+    if (props.type === 'expense') return heldChoices(props.options.goals);
+    if (props.type === 'refund')
+        return props.options.goals
+            .filter((g) => compareMoney(g.used, '0.00') > 0)
+            .map((g) => ({ value: g.id, label: g.name }));
+    if (props.type !== 'transfer' || !movesToAsset.value) return [];
+    return props.options.holdings
+        .filter((h) => h.account_id === form.account)
+        .map((h) => ({ value: h.goal_id, label: `${h.goal} (${formatMoney(h.amount)})` }));
+}
+
 const visibleCategories = computed(() => (showAll.value ? categories : categories.slice(0, 5)));
 const concepts = computed(() => conceptChoices(props.options.concepts, form.category, original));
 const movementError = computed(() => (form.errors as Record<string, string>).movement);
 
+watch(
+    goals,
+    (list) => {
+        if (!list.some((g) => g.value === form.goal)) form.goal = '';
+    },
+    { immediate: true },
+);
 watch(
     () => form.category,
     () => {
@@ -205,7 +226,7 @@ function submit() {
                     v-if="goals.length"
                     v-model="form.goal"
                     class="mb-6"
-                    label="¿Usas dinero de una meta?"
+                    :label="goalQuestion"
                     :options="goals"
                     :error="form.errors.goal"
                 />

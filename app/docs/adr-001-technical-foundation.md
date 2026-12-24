@@ -25,7 +25,7 @@ Laravel Go 0.5.0 (beta), CLI 0.5.5, Go 1.27.5, Node 26.13.0, Vue 3.5.48, @inerti
 - Importación supervisada del histórico, si se decide no empezar con un corte limpio.
 
 ## Desarrollo
-Base de datos: contenedor `fynance-pg` en `127.0.0.1:5442`, volumen `fynance-pg18`. Pruebas: `go test ./...`. App: `laravel dev`.
+Base de datos: contenedor `fynance-pg` en `127.0.0.1:5442`, volumen `fynance-pg18`. Pruebas: `go test ./...` y, en navegador, `npm run test:browser` (base `fynance_browser`). App: `laravel dev`.
 
 ## Cambio al modelo de datos
 Una categoría es una cuenta de ingreso o gasto con `subtype = 'category'`; no hay tabla `categories`. Así el nombre vive en un solo lugar. Las aportaciones usan `subtype = 'contribution'` y no se editan desde la interfaz.
@@ -47,6 +47,14 @@ El acuerdo se versiona: cambiarlo cierra el anterior y no toca las cuotas pasada
 
 ## Próximos pagos
 Un pago programado es un recordatorio: no mueve dinero hasta que alguien lo paga o lo vincula a un gasto ya registrado. Las fechas se generan al consultar, 30 días por adelantado. Cambiar un pago no toca lo vencido ni lo pagado. Lo pagado se mide en la moneda del compromiso: los pesos de un pago en dólares son los que salieron de verdad, sin tipo de cambio supuesto. Si se corrige o anula el gasto, el vínculo lo sigue. Orden de bloqueo: fecha programada y después cuentas.
+
+## Detalle del presupuesto
+Un detalle (`concepts`) es una parte de una categoría, como una suscripción, y conserva su identidad al renombrarlo. El límite de una categoría detallada es la suma de sus renglones. Un gasto sin detalle cuenta en la categoría y aparece como «Sin detalle».
+
+## Metas
+Apartar no mueve dinero ni toca el diario: `goal_entries` anota cuánto de cada cuenta está comprometido, y los saldos se derivan en vistas. En una meta familiar cada quien aparta desde sus cuentas; el hogar ve quién y cuánto, no la cuenta. Al salir alguien de la familia, lo suyo deja de contar. Cerrar una meta libera lo que quede.
+
+Un gasto, una devolución o un traspaso puede ligarse a una meta, y corregirlo o anularlo ajusta lo apartado. Una compra con tarjeta sigue apartada para pagar esa tarjeta: los pagos cubren primero los cargos más viejos, así que la parte pendiente se deriva de la deuda y no se guarda. Una devolución a la tarjeta solo regresa a la meta lo que aún se debía; el resto es saldo a favor en la tarjeta. No se puede anular una compra con una devolución ligada, ni deshacer dinero que la meta ya usó. Orden de bloqueo: fecha programada, metas, cuentas.
 
 ## Revisión de saldos y exportación
 Revisar compara el saldo real con el del libro a una fecha. Una diferencia exige motivo y genera un movimiento `adjustment` contra patrimonio, así que no cuenta como gasto ni ingreso. Si el saldo cambió mientras se revisaba, se rechaza. El CSV incluye todas las versiones con su estado; las vigentes suman los saldos.
