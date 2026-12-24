@@ -1,0 +1,29 @@
+# ADR 001. Base técnica
+
+Fecha: 24 de diciembre de 2026. Estado: aceptada, con pendientes.
+
+**Decisión:** Laravel Go con Inertia, Vue 3 y PostgreSQL. El diario contable usa SQL directo dentro de `db.Transaction`.
+
+## Versiones
+Laravel Go 0.5.0 (beta), CLI 0.5.5, Go 1.27.5, Node 26.13.0, Vue 3.5.48, @inertiajs/vue3 3.12.0, PostgreSQL 18 (`postgres:18-alpine`). No actualizar sin correr todas las pruebas: antes de la 1.0 puede haber cambios incompatibles.
+
+## Comprobado
+| Criterio | Evidencia |
+|---|---|
+| Decimales exactos, hasta 18 enteros | `TestExactDecimals` |
+| Tarjeta sin duplicar gasto | `TestCardPurchaseAndPaymentCountOnce` |
+| 12 envíos simultáneos con la misma clave, una publicación | `TestConcurrentDuplicatesPostOnce` |
+| Si falla la segunda mitad, no queda nada | `TestSecondMovementFailureRollsBackAll` |
+| 40 traspasos cruzados sin interbloqueo | `TestConcurrentOpposingTransfers` |
+| Aislamiento entre espacios | `TestWorkspaceIsolation` |
+| PostgreSQL rechaza desbalances y cambios a lo publicado | `TestPostgresGuardsJournalFromDirectSQL` |
+| Entrar y salir | `TestSessionLifecycle`; en navegador, también reinicio del servidor y rechazo (403) de un envío desde otro sitio |
+
+## Pendiente
+- PWA en iPhone y Android con HTTPS.
+- Cookie `Secure`, imagen de Docker con digest y despliegue en Dokploy.
+- Textos del framework en español (el error de acceso sale en inglés).
+- CI, respaldo y restauración.
+
+## Desarrollo
+Base de datos: contenedor `fynance-pg` en `127.0.0.1:5442`, volumen `fynance-pg18`. Pruebas: `go test ./...`. App: `laravel dev`.
