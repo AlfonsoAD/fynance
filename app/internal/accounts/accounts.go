@@ -17,6 +17,7 @@ import (
 var (
 	ErrNameTaken  = errors.New("accounts: name already in use")
 	ErrHasBalance = errors.New("accounts: balance is not zero")
+	ErrReserved   = errors.New("accounts: money is set aside for a goal")
 	ErrConflict   = errors.New("accounts: request key already used")
 )
 
@@ -123,6 +124,13 @@ func Archive(ctx context.Context, workspace, id uuid.UUID) error {
 		}
 		if pending {
 			return ErrHasBalance
+		}
+		reserved, err := db.SelectOne[bool](ctx, `select exists (select 1 from goal_balances where account_workspace_id = ? and account_id = ? and not closed and held > 0)`, workspace, id)
+		if err != nil {
+			return err
+		}
+		if reserved {
+			return ErrReserved
 		}
 		_, err = db.Exec(ctx, `update accounts set archived_at = now() where id = ?`, id)
 		return err

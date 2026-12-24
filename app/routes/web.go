@@ -16,6 +16,7 @@ import (
 	"app/handlers/categories"
 	"app/handlers/contributions"
 	"app/handlers/exports"
+	"app/handlers/goals"
 	"app/handlers/home"
 	"app/handlers/households"
 	"app/handlers/invitations"
@@ -25,6 +26,7 @@ import (
 	"app/handlers/passwords"
 	"app/handlers/profile"
 	"app/handlers/reconciliations"
+	"app/handlers/reservations"
 	"app/handlers/sessions"
 )
 
@@ -64,6 +66,16 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/w/{workspace}/budget", budgets.Show)
 		route.Put("/w/{workspace}/budget", budgets.Update)
+
+		route.Get("/w/{workspace}/goals", goals.Index)
+		route.Get("/w/{workspace}/goals/create", goals.Create)
+		route.Post("/w/{workspace}/goals", goals.Store)
+		route.Get("/w/{workspace}/goals/{goal}", goals.Show)
+		route.Get("/w/{workspace}/goals/{goal}/edit", goals.Edit)
+		route.Put("/w/{workspace}/goals/{goal}", goals.Update)
+		route.Delete("/w/{workspace}/goals/{goal}", goals.Destroy)
+		route.Get("/w/{workspace}/goals/{goal}/reservations/create", reservations.Create)
+		route.Post("/w/{workspace}/goals/{goal}/reservations", reservations.Store)
 
 		route.Get("/w/{workspace}/accounts", accounts.Index)
 		route.Post("/w/{workspace}/accounts", accounts.Store)

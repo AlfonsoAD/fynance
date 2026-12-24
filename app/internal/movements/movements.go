@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/internal/calendar"
+	"app/internal/goals"
 	"app/internal/ledger"
 )
 
@@ -39,6 +40,7 @@ type Input struct {
 	AccountID  uuid.UUID
 	CategoryID uuid.UUID
 	ConceptID  uuid.UUID // optional part of the category
+	GoalID     uuid.UUID // optional money set aside that an expense uses
 	ToID       uuid.UUID
 	Date       date.Date
 	Memo       string
@@ -49,11 +51,23 @@ func Record(ctx context.Context, actor int64, workspace, key uuid.UUID, in Input
 	if err != nil {
 		return uuid.Nil(), err
 	}
-	ids, err := ledger.Post(ctx, actor, key, "movement.record", movement)
-	if err != nil {
-		return uuid.Nil(), err
+	if in.goal() == uuid.Nil() {
+		ids, err := ledger.Post(ctx, actor, key, "movement.record", movement)
+		if err != nil {
+			return uuid.Nil(), err
+		}
+		return ids[0], nil
 	}
-	return ids[0], nil
+	return db.TransactionValueWithAttempts(ctx, 3, func(ctx context.Context) (uuid.UUID, error) {
+		if err := goals.Lock(ctx, in.GoalID); err != nil {
+			return uuid.Nil(), err
+		}
+		ids, err := ledger.Post(ctx, actor, key, "movement.record:"+in.GoalID.String(), movement)
+		if err != nil {
+			return uuid.Nil(), err
+		}
+		return ids[0], goals.Use(ctx, actor, workspace, in.GoalID, in.spending(ids[0]))
+	})
 }
 
 // Correct reverses the original on its own date and posts the replacement in the same transaction.
@@ -71,7 +85,18 @@ func Correct(ctx context.Context, actor int64, workspace, key uuid.UUID, origina
 		if err := lockBill(ctx, workspace, original.ID); err != nil {
 			return uuid.Nil(), err
 		}
-		ids, err := ledger.Post(ctx, actor, key, "movement.correct", reversal, replacement)
+		used, err := goals.UsedBy(ctx, workspace, original.ID)
+		if err != nil {
+			return uuid.Nil(), err
+		}
+		if err := goals.Lock(ctx, used, in.goal()); err != nil {
+			return uuid.Nil(), err
+		}
+		operation := "movement.correct"
+		if in.goal() != uuid.Nil() {
+			operation += ":" + in.GoalID.String()
+		}
+		ids, err := ledger.Post(ctx, actor, key, operation, reversal, replacement)
 		if err != nil {
 			return uuid.Nil(), err
 		}
@@ -79,6 +104,16 @@ func Correct(ctx context.Context, actor int64, workspace, key uuid.UUID, origina
 			workspace, original.ID, ids[0], ids[1])
 		if err != nil {
 			return id, err
+		}
+		if err := goals.Restore(ctx, workspace, original.ID); err != nil {
+			return id, err
+		}
+		if in.goal() != uuid.Nil() {
+			expense := in.spending(id)
+			expense.Correcting = used == in.GoalID
+			if err := goals.Use(ctx, actor, workspace, in.GoalID, expense); err != nil {
+				return id, err
+			}
 		}
 		return id, moveBill(ctx, workspace, original, id, in)
 	})
@@ -94,12 +129,33 @@ func Cancel(ctx context.Context, actor int64, workspace, key uuid.UUID, original
 		if err := lockBill(ctx, workspace, original.ID); err != nil {
 			return err
 		}
+		used, err := goals.UsedBy(ctx, workspace, original.ID)
+		if err != nil {
+			return err
+		}
+		if err := goals.Lock(ctx, used); err != nil {
+			return err
+		}
 		if _, err := ledger.Post(ctx, actor, key, "movement.cancel", reversal); err != nil {
 			return err
 		}
-		_, err := releaseBill(ctx, workspace, original.ID)
+		if err := goals.Restore(ctx, workspace, original.ID); err != nil {
+			return err
+		}
+		_, err = releaseBill(ctx, workspace, original.ID)
 		return err
 	}))
+}
+
+func (in Input) goal() uuid.UUID {
+	if in.Type != Expense {
+		return uuid.Nil()
+	}
+	return in.GoalID
+}
+
+func (in Input) spending(movement uuid.UUID) goals.Expense {
+	return goals.Expense{MovementID: movement, AccountID: in.AccountID, Amount: in.Amount, Date: in.Date}
 }
 
 func build(ctx context.Context, workspace uuid.UUID, in Input) (ledger.Movement, error) {

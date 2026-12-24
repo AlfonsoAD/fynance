@@ -115,6 +115,8 @@ func respond(r *web.Request, err error, message string) *web.Response {
 		return web.Invalid("name", lang.Get(r, "That name is already in use."))
 	case errors.Is(err, accounts.ErrHasBalance):
 		return web.Invalid("account", lang.Get(r, "Move its balance to another account before archiving it."))
+	case errors.Is(err, accounts.ErrReserved):
+		return web.Invalid("account", lang.Get(r, "Take the money set aside here out of your goals before archiving it."))
 	case errors.Is(err, accounts.ErrConflict):
 		return web.Invalid("name", lang.Get(r, "Reload the page and try again."))
 	case err != nil:

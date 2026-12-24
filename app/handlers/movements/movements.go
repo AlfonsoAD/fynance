@@ -15,6 +15,7 @@ import (
 
 	"app/internal/accounts"
 	"app/internal/calendar"
+	"app/internal/goals"
 	"app/internal/movements"
 	"app/internal/workspaces"
 	"app/models"
@@ -29,6 +30,7 @@ type movementForm struct {
 	Account  string          `json:"account"`
 	Category string          `json:"category"`
 	Concept  string          `json:"concept"`
+	Goal     string          `json:"goal"`
 	To       string          `json:"to"`
 	Date     date.Date       `json:"date"`
 	Memo     string          `json:"memo"`
@@ -46,7 +48,7 @@ func (f *movementForm) Rules() validation.Rules {
 
 func (f *movementForm) input() movements.Input {
 	return movements.Input{
-		Type: f.Type, Amount: f.Amount, AccountID: parseID(f.Account), CategoryID: parseID(f.Category), ConceptID: parseID(f.Concept), ToID: parseID(f.To),
+		Type: f.Type, Amount: f.Amount, AccountID: parseID(f.Account), CategoryID: parseID(f.Category), ConceptID: parseID(f.Concept), GoalID: parseID(f.Goal), ToID: parseID(f.To),
 		Date: f.Date, Memo: f.Memo,
 	}
 }
@@ -230,6 +232,7 @@ func fail(r *web.Request, err error) *web.Response {
 		{movements.ErrAccount, "account", "Choose an account."},
 		{movements.ErrCategory, "category", "Choose a category."},
 		{movements.ErrConcept, "concept", "Choose one of the details of that category."},
+		{goals.ErrGoal, "goal", "That goal no longer has money set aside here."},
 		{movements.ErrSameAccount, "to", "Choose two different accounts."},
 		{movements.ErrClosed, "movement", "This movement was already corrected or canceled."},
 		{movements.ErrArchived, "movement", "One of its accounts is archived."},

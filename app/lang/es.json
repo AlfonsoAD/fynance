@@ -114,5 +114,15 @@
     "export.canceled": "Anulado",
     "Choose one of the details of that category.": "Elige uno de los detalles de esa categoría.",
     "Give each detail its own name.": "Ponle a cada renglón un nombre distinto.",
-    "export.detail": "Detalle"
+    "export.detail": "Detalle",
+    "Goal saved.": "Meta guardada.",
+    "Goal closed.": "Meta cerrada. El dinero que quedaba apartado ya está libre.",
+    "Choose a date after today.": "Elige una fecha después de hoy.",
+    "This goal is already closed.": "Esta meta ya está cerrada.",
+    "There isn't that much free money in that account.": "En esa cuenta no hay tanto dinero libre.",
+    "There isn't that much set aside in that account.": "En esa cuenta no hay tanto dinero apartado.",
+    "Money set aside.": "Dinero apartado.",
+    "That money is free again.": "Ese dinero vuelve a estar libre.",
+    "That goal no longer has money set aside here.": "Esa meta ya no tiene dinero apartado aquí.",
+    "Take the money set aside here out of your goals before archiving it.": "Antes de archivarla, saca de tus metas el dinero apartado aquí."
 }

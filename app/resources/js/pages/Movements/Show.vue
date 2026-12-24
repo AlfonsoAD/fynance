@@ -45,6 +45,7 @@ const rows = computed(() => {
                   ['Entra a', m.debit_name],
               ]),
         ...(m.concept ? [['Detalle', m.concept]] : []),
+        ...(m.goal ? [['Meta', m.goal]] : []),
         ...(props.workspace.kind === 'family' ? [['Registró', m.author]] : []),
         ...(m.memo ? [['Nota', m.memo]] : []),
         ...(m.cancel_reason ? [['Motivo de anulación', m.cancel_reason]] : []),

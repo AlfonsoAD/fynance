@@ -1,5 +1,5 @@
 import type { InertiaForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { formatMoney, parseMoney } from '@/lib/money';
 
 export const editableAmount = (amount?: string | null) => (amount ? formatMoney(amount).slice(1) : '');
@@ -8,6 +8,7 @@ export const editableAmount = (amount?: string | null) => (amount ? formatMoney(
 export function useMoneyForm<T extends { amount: string }>(form: InertiaForm<T>, initial = '') {
     const amount = ref(initial);
     const failure = ref('');
+    watch(amount, () => (form.clearErrors as (field: string) => void)('amount'));
 
     function send(method: 'post' | 'put', url: string): boolean {
         if (form.processing) return true;

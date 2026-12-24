@@ -1,7 +1,10 @@
 package home
 
 import (
+	"slices"
+
 	"go.laravel.com/inertia"
+	"go.laravel.com/numeric"
 	"go.laravel.com/web"
 
 	"app/internal/accounts"
@@ -10,6 +13,7 @@ import (
 	"app/internal/calendar"
 	"app/internal/cards"
 	"app/internal/contributions"
+	"app/internal/goals"
 	"app/internal/movements"
 	"app/internal/workspaces"
 	"app/models"
@@ -55,7 +59,22 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	goalList, err := goals.List(r, w.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	open := []goals.Goal{}
+	for _, g := range goalList {
+		if !g.Closed && len(open) < 3 {
+			open = append(open, g)
+		}
+	}
+	reserved, err := reservedCash(r, w, list)
+	if err != nil {
+		return web.Fail(err)
+	}
 	props := inertia.Props{
+		"goals": open, "reserved": reserved, "free": accounts.Available(list).Sub(reserved),
 		"workspace": w, "accounts": list, "available": accounts.Available(list),
 		"month": month, "budget": map[string]any{"planned": budget.Planned, "remaining": budget.Remaining, "month": budget.Month}, "recent": recent, "cards": cardList, "due": due[:min(len(due), 1)], "today": calendar.Today(r),
 	}
@@ -72,6 +91,18 @@ func Show(r *web.Request) *web.Response {
 		props["contribution"] = status
 	}
 	return inertia.Render("Home", props)
+}
+
+// reservedCash is how much of the available money is already set aside for goals.
+func reservedCash(r *web.Request, w workspaces.Workspace, list []accounts.Account) (numeric.Decimal, error) {
+	total := numeric.MustParse("0.00")
+	holdings, err := goals.Holdings(r, w.ID)
+	for _, h := range holdings {
+		if slices.ContainsFunc(list, func(a accounts.Account) bool { return a.ID == h.AccountID && a.IsLiquid }) {
+			total = total.Add(h.Amount)
+		}
+	}
+	return total, err
 }
 
 func contributionStatus(r *web.Request, w workspaces.Workspace) (*contributions.Status, error) {

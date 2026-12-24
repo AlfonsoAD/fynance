@@ -13,6 +13,7 @@ const items = computed(() => [
         label: 'Presupuesto',
         note: 'Cuánto quieres gastar al mes y cuánto queda',
     },
+    { href: `/w/${props.workspace.id}/goals`, label: 'Metas', note: 'Para qué estás juntando y cuánto llevas' },
     { href: `/w/${props.workspace.id}/bills`, label: 'Próximos pagos', note: 'Renta, servicios y lo que se repite' },
     { href: `/w/${props.workspace.id}/accounts`, label: 'Cuentas', note: 'Dónde está el dinero y cuánto hay' },
     { href: `/w/${props.workspace.id}/categories`, label: 'Categorías', note: 'En qué se gasta y de dónde entra' },

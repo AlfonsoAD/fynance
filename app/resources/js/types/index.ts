@@ -51,6 +51,8 @@ export interface Movement {
     corrected: boolean;
     concept_id: string | null;
     concept: string;
+    goal_id: string | null;
+    goal: string;
     contributor: string;
     household_id: string | null;
     replaces: string | null;
@@ -152,6 +154,20 @@ export interface Concept {
     id: string;
     name: string;
     category_id: string;
+}
+
+export interface Goal {
+    id: string;
+    name: string;
+    target: string;
+    target_on: string | null;
+    closed: boolean;
+    held: string;
+    used: string;
+    saved: string;
+    missing: string;
+    percent: number;
+    pace: { amount: string; every: 'week' | 'month' } | null;
 }
 
 export type MovementType = 'expense' | 'income' | 'transfer' | 'refund';

@@ -7,9 +7,15 @@ import SaveBar from '@/components/SaveBar.vue';
 import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { conceptChoices } from '@/lib/movements';
-import { parseMoney } from '@/lib/money';
+import { formatMoney, parseMoney } from '@/lib/money';
 import { editableAmount, useMoneyForm } from '@/lib/moneyForm';
 import type { Concept, Movement, MovementType, Workspace } from '@/types';
+
+interface GoalOption {
+    id: string;
+    name: string;
+    held: string;
+}
 
 interface Option {
     id: string;
@@ -20,7 +26,13 @@ interface Option {
 const props = defineProps<{
     workspace: Workspace;
     type: MovementType;
-    options: { accounts: Option[]; categories: Option[]; concepts: Concept[]; last_used: string | null };
+    options: {
+        accounts: Option[];
+        categories: Option[];
+        concepts: Concept[];
+        goals: GoalOption[];
+        last_used: string | null;
+    };
     original: Movement | null;
     today: string;
     requestKey: string;
@@ -78,6 +90,15 @@ const initialCategory = known(
     original ? (moneyIn ? original.credit_id : original.debit_id) : preset.get('category'),
 );
 
+const goals = props.type === 'expense' ? goalChoices() : [];
+
+function goalChoices() {
+    const list = props.options.goals.map((g) => ({ value: g.id, label: `${g.name} (${formatMoney(g.held)})` }));
+    if (original?.goal_id && !list.some((g) => g.value === original.goal_id))
+        list.unshift({ value: original.goal_id, label: original.goal });
+    return list.length ? [{ value: '', label: 'No' }, ...list] : [];
+}
+
 const amountField = ref<InstanceType<typeof AmountField>>();
 const showAll = ref(categories.findIndex((c) => c.value === initialCategory) > 4);
 const showDetails = ref(!!original?.memo);
@@ -90,6 +111,7 @@ const form = useForm({
         : known(sources, preset.get('account')) || known(sources, props.options.last_used) || (sources[0]?.value ?? ''),
     category: initialCategory,
     concept: original?.concept_id ?? preset.get('concept') ?? '',
+    goal: known(goals, original ? original.goal_id : preset.get('goal')),
     to: known(targets, original?.debit_id ?? preset.get('to')),
     date: original?.occurred_on ?? props.today,
     memo: original?.memo ?? '',
@@ -110,8 +132,8 @@ watch(
     },
 );
 watch(
-    () => [form.category, form.account, form.to],
-    () => form.clearErrors('category', 'account', 'to'),
+    () => [form.category, form.account, form.to, form.goal],
+    () => form.clearErrors('category', 'account', 'to', 'goal'),
 );
 
 function submit() {
@@ -179,6 +201,14 @@ function submit() {
                 />
             </div>
             <div class="mt-6">
+                <ChoiceGroup
+                    v-if="goals.length"
+                    v-model="form.goal"
+                    class="mb-6"
+                    label="¿Usas dinero de una meta?"
+                    :options="goals"
+                    :error="form.errors.goal"
+                />
                 <TextField
                     v-model="form.date"
                     label="Fecha"

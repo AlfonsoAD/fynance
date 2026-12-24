@@ -26,6 +26,8 @@ type Movement struct {
 	CreditName   string          `json:"credit_name"`
 	ConceptID    *uuid.UUID      `json:"concept_id"`
 	Concept      string          `json:"concept"`
+	GoalID       *uuid.UUID      `json:"goal_id"`
+	Goal         string          `json:"goal"`
 	Canceled     bool            `json:"canceled"`
 	CancelReason string          `json:"cancel_reason"`
 	Corrected    bool            `json:"corrected"`
@@ -65,10 +67,11 @@ const selectMovements = `
 		coalesce((select r.memo from transactions r where r.workspace_id = t.workspace_id and r.reversal_of_id = t.id), '') as cancel_reason,
 		t.replaces_id is not null as corrected, t.replaces_id as replaces,
 		(select p.id from transactions p where p.workspace_id = t.workspace_id and p.replaces_id = t.id) as replaced_by,
-		t.concept_id, coalesce(k.name, '') as concept,
+		t.concept_id, coalesce(k.name, '') as concept, gl.id as goal_id, coalesce(gl.name, '') as goal,
 		coalesce(cu.name, '') as contributor, c1.workspace_id as household_id
 	from transactions t
 	left join concepts k on k.id = t.concept_id
+	left join goals gl on t.kind = 'expense' and gl.id = (select ge.goal_id from goal_entries ge where ge.transaction_id = t.id and ge.reversed_at is null limit 1)
 	left join contributions c1 on t.kind = 'contribution' and t.id in (c1.family_transaction_id, c1.personal_transaction_id)
 	left join workspace_members cm on cm.id = c1.member_id
 	left join users cu on cu.id = cm.user_id
@@ -173,10 +176,18 @@ type ConceptOption struct {
 	CategoryID uuid.UUID `json:"category_id"`
 }
 
+// GoalOption is a goal with money set aside in this workspace.
+type GoalOption struct {
+	ID   uuid.UUID       `json:"id"`
+	Name string          `json:"name"`
+	Held numeric.Decimal `json:"held"`
+}
+
 type Options struct {
 	Accounts   []Option        `json:"accounts"`
 	Categories []Option        `json:"categories"`
 	Concepts   []ConceptOption `json:"concepts"`
+	Goals      []GoalOption    `json:"goals"`
 	LastUsed   *uuid.UUID      `json:"last_used"`
 }
 
@@ -201,6 +212,10 @@ func FormOptions(ctx context.Context, actor int64, workspace uuid.UUID) (Options
 	}
 	if o.Concepts, err = db.Select[ConceptOption](ctx, `select id, name, category_id from concepts
 		where workspace_id = ? and archived_at is null order by lower(name), id`, workspace); err != nil {
+		return o, err
+	}
+	if o.Goals, err = db.Select[GoalOption](ctx, `select g.id, g.name, sum(b.held)::numeric(20,2) as held from goal_balances b join goals g on g.id = b.goal_id
+		where b.account_workspace_id = ? and not b.closed and b.held > 0 group by g.id order by g.target_on nulls last, g.id`, workspace); err != nil {
 		return o, err
 	}
 	last, err := db.Select[uuid.UUID](ctx, `

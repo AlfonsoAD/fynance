@@ -1,15 +1,27 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import GoalRow from '@/components/GoalRow.vue';
 import MonthRuler from '@/components/MonthRuler.vue';
 import MovementRow from '@/components/MovementRow.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { dueNote, inCurrency } from '@/lib/bills';
 import { cardNote } from '@/lib/cards';
 import { monthLabel } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
+import { goalStatus } from '@/lib/goals';
+import { compareMoney, formatMoney } from '@/lib/money';
 import { owes, statusNote } from '@/lib/contributions';
-import type { Account, Card, ContributionStatus, Member, MonthSummary, Movement, Occurrence, Workspace } from '@/types';
+import type {
+    Account,
+    Card,
+    ContributionStatus,
+    Goal,
+    Member,
+    MonthSummary,
+    Movement,
+    Occurrence,
+    Workspace,
+} from '@/types';
 
 const props = defineProps<{
     workspace: Workspace;
@@ -21,6 +33,9 @@ const props = defineProps<{
     recent: Movement[];
     cards: Card[];
     due: Occurrence[];
+    goals: Goal[];
+    reserved: string;
+    free: string;
     budget: { planned: boolean; remaining: string; month: string };
     today: string;
 }>();
@@ -57,6 +72,14 @@ const total = computed(() => formatMoney(props.available).split('.'));
                         class="text-[clamp(44px,14vw,68px)] leading-[1.05] font-extrabold tracking-[-0.03em] tabular-nums md:text-[clamp(64px,9vw,104px)]"
                     >
                         {{ total[0] }}<small class="text-[0.5em] tracking-normal">.{{ total[1] }}</small>
+                    </p>
+                    <p v-if="compareMoney(reserved, '0.00') > 0" class="mt-2 font-semibold tabular-nums">
+                        {{ formatMoney(reserved) }} apartados para metas.
+                        {{
+                            free.startsWith('-')
+                                ? `Apartaste ${formatMoney(free.slice(1))} de más.`
+                                : `Libres: ${formatMoney(free)}`
+                        }}
                     </p>
                     <p class="mt-2 font-semibold tabular-nums">
                         Este mes entró {{ formatMoney(month.in) }} y salió {{ formatMoney(month.out) }}
@@ -116,6 +139,19 @@ const total = computed(() => formatMoney(props.available).split('.'));
                     >
                     <span class="amount">{{ budgetNote }}</span>
                 </Link>
+                <Link
+                    v-if="goals.length || canManage"
+                    :href="goals.length ? `${base}/goals` : `${base}/goals/create`"
+                    class="row group md:hidden"
+                >
+                    <span class="min-w-0">
+                        <span class="block font-semibold group-hover:underline">Metas</span>
+                        <span v-if="goals[0]" class="text-[15px] text-muted wrap-anywhere"
+                            >{{ goals[0].name }}: {{ goalStatus(goals[0]).toLowerCase() }}</span
+                        >
+                    </span>
+                    <span class="amount">{{ goals.length ? 'Ver' : 'Crear una' }}</span>
+                </Link>
                 <Link v-if="due[0]" :href="`${base}/bills`" class="row group">
                     <span class="min-w-0 wrap-anywhere">
                         <span class="block font-semibold group-hover:underline"
@@ -150,6 +186,27 @@ const total = computed(() => formatMoney(props.available).split('.'));
                 </section>
             </div>
             <div class="pt-9 md:pt-8">
+                <section v-if="goals.length || canManage" class="mb-9 max-md:hidden">
+                    <div class="section-title flex items-baseline justify-between">
+                        <h2>Metas</h2>
+                        <Link
+                            v-if="goals.length"
+                            :href="`${base}/goals`"
+                            class="text-[17px] font-semibold underline underline-offset-4"
+                            >Ver todas</Link
+                        >
+                    </div>
+                    <ul v-if="goals.length">
+                        <GoalRow
+                            v-for="goal in goals"
+                            :key="goal.id"
+                            :goal="goal"
+                            :href="`${base}/goals/${goal.id}`"
+                            :today="today"
+                        />
+                    </ul>
+                    <Link v-else :href="`${base}/goals/create`" class="link mt-1.5">Crear una meta</Link>
+                </section>
                 <section v-if="cards.length" class="mb-9">
                     <h2 class="section-title">Tarjetas</h2>
                     <ul>
