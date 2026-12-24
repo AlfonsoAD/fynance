@@ -1,0 +1,63 @@
+<script setup lang="ts">
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import AppLayout from '@/layouts/AppLayout.vue';
+import { palette } from '@/lib/colors';
+import type { SharedProps, SpaceKind, Workspace } from '@/types';
+
+defineProps<{ workspace: Workspace }>();
+const page = usePage<SharedProps>();
+const failed = ref(false);
+const chosen = computed(() => ({ personal: page.props.user?.personalColor, family: page.props.user?.familyColor }));
+const groups: { kind: SpaceKind; other: SpaceKind; label: string }[] = [
+    { kind: 'personal', other: 'family', label: 'Color de Personal' },
+    { kind: 'family', other: 'personal', label: 'Color de Familia' },
+];
+
+function choose(kind: SpaceKind, color: string) {
+    failed.value = false;
+    router.put(
+        '/profile/colors',
+        { ...chosen.value, [kind]: color },
+        { preserveScroll: true, preserveState: true, onError: () => (failed.value = true) },
+    );
+}
+</script>
+
+<template>
+    <AppLayout title="Tu perfil" :workspace="workspace" section="more" :back="`/w/${workspace.id}/more`">
+        <p class="pt-6">Estos colores son solo tuyos. Cada quien ve la app con los que eligió.</p>
+        <div class="columns">
+            <fieldset v-for="group in groups" :key="group.kind" class="mt-7">
+                <legend class="font-extrabold">{{ group.label }}</legend>
+                <div class="mt-3.5 grid grid-cols-4 gap-2.5">
+                    <label
+                        v-for="(color, key) in palette"
+                        :key="key"
+                        class="relative grid min-h-[84px] cursor-pointer content-start justify-items-center gap-1.5 text-[15px] has-checked:font-extrabold has-disabled:cursor-not-allowed has-disabled:text-muted"
+                    >
+                        <input
+                            type="radio"
+                            :name="group.kind"
+                            :value="key"
+                            :checked="chosen[group.kind] === key"
+                            :disabled="chosen[group.other] === key"
+                            class="peer absolute inset-0 cursor-pointer opacity-0"
+                            @change="choose(group.kind, key)"
+                        />
+                        <span
+                            class="h-13 w-full rounded-md peer-checked:shadow-[0_0_0_2px_#fff,0_0_0_5px_var(--color-ink)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-[7px] peer-focus-visible:outline-ink peer-disabled:opacity-35"
+                            :style="{ background: color.value }"
+                        />
+                        {{ color.label }}
+                    </label>
+                </div>
+            </fieldset>
+        </div>
+        <p v-if="failed" role="alert" class="mt-4 font-semibold text-out">No se guardó el color. Inténtalo de nuevo.</p>
+        <p class="mt-4 text-[15px] text-muted">
+            No puedes usar el mismo color en los dos espacios, para que siempre los distingas.
+        </p>
+        <Link href="/logout" method="post" as="button" class="link mt-6">Salir</Link>
+    </AppLayout>
+</template>

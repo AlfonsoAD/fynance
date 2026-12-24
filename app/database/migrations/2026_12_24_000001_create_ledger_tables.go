@@ -39,7 +39,7 @@ create table accounts (
   workspace_id uuid not null references workspaces(id),
   name text not null check (btrim(name) <> ''),
   kind text not null check (kind in ('asset','liability','income','expense','equity')),
-  subtype text not null check (subtype in ('cash','bank','savings','credit','debt','category','opening','adjustment')),
+  subtype text not null check (subtype in ('cash','bank','savings','credit','debt','category','contribution','opening','adjustment')),
   currency char(3) not null default 'MXN' check (currency = 'MXN'),
   is_liquid boolean not null default false,
   display_order integer not null default 0,
@@ -48,7 +48,7 @@ create table accounts (
   unique (workspace_id, id),
   check ((kind = 'asset' and subtype in ('cash','bank','savings'))
       or (kind = 'liability' and subtype in ('credit','debt'))
-      or (kind in ('income','expense') and subtype = 'category')
+      or (kind in ('income','expense') and subtype in ('category','contribution'))
       or (kind = 'equity' and subtype in ('opening','adjustment'))),
   check (not is_liquid or kind = 'asset')
 );

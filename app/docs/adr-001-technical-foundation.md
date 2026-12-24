@@ -22,8 +22,11 @@ Laravel Go 0.5.0 (beta), CLI 0.5.5, Go 1.27.5, Node 26.13.0, Vue 3.5.48, @inerti
 ## Pendiente
 - PWA en iPhone y Android con HTTPS.
 - Cookie `Secure`, imagen de Docker con digest y despliegue en Dokploy.
-- Textos del framework en español (el error de acceso sale en inglés).
+
 - CI, respaldo y restauración.
 
 ## Desarrollo
 Base de datos: contenedor `fynance-pg` en `127.0.0.1:5442`, volumen `fynance-pg18`. Pruebas: `go test ./...`. App: `laravel dev`.
+
+## Cambio al modelo de datos
+Una categoría es una cuenta de ingreso o gasto con `subtype = 'category'`; no hay tabla `categories`. Así el nombre vive en un solo lugar. Las aportaciones usan `subtype = 'contribution'` y no se editan desde la interfaz.

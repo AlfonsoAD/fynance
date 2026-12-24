@@ -8,7 +8,14 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/accounts"
+	"app/handlers/categories"
 	"app/handlers/home"
+	"app/handlers/households"
+	"app/handlers/invitations"
+	"app/handlers/members"
+	"app/handlers/more"
+	"app/handlers/profile"
 	"app/handlers/sessions"
 )
 
@@ -17,9 +24,36 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store)
 	})
+
+	route.Get("/invitations/{token}", invitations.Show)
+	route.Post("/invitations/{token}", invitations.Store)
+
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
-		route.Get("/", home.Show).Name("home")
+		route.Get("/", home.Index).Name("home")
 		route.Post("/logout", sessions.Destroy)
+
+		route.Get("/profile", profile.Show)
+		route.Put("/profile/colors", profile.UpdateColors)
+		route.Get("/household/create", households.Create)
+		route.Post("/household", households.Store)
+
+		route.Get("/w/{workspace}", home.Show)
+		route.Get("/w/{workspace}/more", more.Show)
+
+		route.Get("/w/{workspace}/accounts", accounts.Index)
+		route.Post("/w/{workspace}/accounts", accounts.Store)
+		route.Put("/w/{workspace}/accounts/{account}", accounts.Update)
+		route.Delete("/w/{workspace}/accounts/{account}", accounts.Destroy)
+
+		route.Get("/w/{workspace}/categories", categories.Index)
+		route.Post("/w/{workspace}/categories", categories.Store)
+		route.Put("/w/{workspace}/categories/{category}", categories.Update)
+		route.Delete("/w/{workspace}/categories/{category}", categories.Destroy)
+
+		route.Get("/w/{workspace}/members", members.Index)
+		route.Delete("/w/{workspace}/members/{member}", members.Destroy)
+		route.Post("/w/{workspace}/invitations", members.Invite)
+		route.Delete("/w/{workspace}/invitations/{invitation}", members.RevokeInvitation)
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

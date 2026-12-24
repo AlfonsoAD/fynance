@@ -34,6 +34,9 @@ func Store(r *web.Request) *web.Response {
 	if err := auth.AttemptThrottled(r, form.Email, form.Password, form.Remember, rate.PerMinute(5)); err != nil {
 		return web.Fail(err)
 	}
+	if token, ok := r.Session().Pull[string]("invitation_token"); ok {
+		return web.Redirect("/invitations/" + token)
+	}
 	return auth.RedirectIntendedRoute("home")
 }
 

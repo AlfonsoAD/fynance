@@ -13,7 +13,9 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/internal/workspaces"
 	"app/jobs"
+	"app/lang"
 	"app/listeners"
 	"app/models"
 	"app/resources"
@@ -38,7 +40,8 @@ func Options() laravel.Options {
 				EncryptHistory: true,
 			})
 		},
-		Views: resources.Views,
+		Views:        resources.Views,
+		Translations: lang.Files,
 
 		Drivers:    []db.Driver{postgres.Driver},
 		Migrations: migrations.All,
@@ -46,7 +49,6 @@ func Options() laravel.Options {
 		Seeders:    seeders.All,
 
 		Commands:  commands.All,
-		Schedule:  commands.Schedule,
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
 
@@ -55,8 +57,16 @@ func Options() laravel.Options {
 }
 
 func share(r *web.Request) (inertia.Props, error) {
-	return inertia.Props{
-		"name":   config.From(r).App.Name,
-		"status": r.Session().Get("status"),
-	}, nil
+	props := inertia.Props{"name": config.From(r).App.Name, "status": r.Session().Get("status"), "user": nil, "workspaces": nil}
+	user := models.CurrentUser(r)
+	if user == nil {
+		return props, nil
+	}
+	list, err := workspaces.ForUser(r, user.ID)
+	if err != nil {
+		return nil, err
+	}
+	props["user"] = map[string]any{"id": user.ID, "name": user.Name, "personalColor": user.PersonalColor, "familyColor": user.FamilyColor}
+	props["workspaces"] = list
+	return props, nil
 }

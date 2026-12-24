@@ -5,8 +5,7 @@ import (
 
 	laravel "go.laravel.com"
 
-	"app/database/factories"
-	"app/models"
+	"app/internal/workspaces"
 )
 
 var All = []laravel.Seeder{
@@ -14,10 +13,6 @@ var All = []laravel.Seeder{
 }
 
 func database(ctx context.Context) error {
-	_, err := factories.User.Create(ctx, func(user *models.User) {
-		user.Name = "Demo User"
-		user.Email = "demo@example.test"
-	})
-
+	_, err := workspaces.Register(ctx, "Demo", "demo@example.test", "demo-password")
 	return err
 }

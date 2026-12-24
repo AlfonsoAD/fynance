@@ -1,14 +1,67 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/libre-franklin';
 
 @source '../js';
-
 @source not '../../storage';
 
-@source inline("flex items-center justify-between gap-1 rounded-md border border-gray-200 border-gray-300 border-gray-900 bg-gray-900 hover:bg-gray-50 px-3 py-1.5 text-sm text-white text-gray-400 text-gray-700");
-
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+    --font-sans: 'Libre Franklin Variable', 'Franklin Gothic Medium', Arial, sans-serif;
+    --color-ink: #18181b;
+    --color-muted: #5c5c63;
+    --color-line: #d9d9dd;
+    --color-control: #8a8a91;
+    --color-wash: #ececef;
+    --color-out: #b3261e;
+    --color-in: #17713a;
+}
+
+@theme inline {
+    --color-space: var(--space);
+}
+
+@layer base {
+    body {
+        @apply bg-white font-sans text-[17px] leading-[1.45] text-ink;
+    }
+    button,
+    summary {
+        @apply cursor-pointer;
+    }
+    :focus-visible {
+        outline: 3px solid var(--color-ink);
+        outline-offset: 3px;
+    }
+    h1:focus {
+        outline: 0;
+    }
+}
+
+@layer components {
+    .container-page {
+        @apply mx-auto w-full max-w-[600px] px-5 md:max-w-[1160px] md:px-10;
+    }
+    .btn-primary {
+        @apply block min-h-[58px] w-full rounded-lg bg-ink px-4 py-3 text-center text-[19px] font-extrabold text-white hover:bg-[#38383d] disabled:cursor-progress disabled:bg-[#6a6a70];
+    }
+    .btn-danger {
+        @apply bg-out hover:bg-[#871a13];
+    }
+    .link {
+        @apply inline-flex min-h-12 items-center font-semibold underline decoration-1 underline-offset-4 hover:decoration-2;
+    }
+    .field {
+        @apply min-h-[50px] w-full rounded-md border border-control bg-white px-3.5 py-2;
+    }
+    .row {
+        @apply flex min-h-[60px] w-full items-center justify-between gap-4 border-b border-line py-2.5 text-left;
+    }
+    .section-title {
+        @apply border-b-2 border-ink pb-1.5 text-xl font-extrabold;
+    }
+    .columns {
+        @apply grid grid-cols-[minmax(0,1fr)] items-start gap-x-14 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)];
+    }
+    .amount {
+        @apply font-semibold whitespace-nowrap tabular-nums;
+    }
 }
