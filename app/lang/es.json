@@ -51,5 +51,9 @@
     "amount": "monto",
     "date": "fecha",
     "memo": "nota",
-    "The :attribute field must be a valid date.": "Escribe una fecha válida."
+    "The :attribute field must be a valid date.": "Escribe una fecha válida.",
+    "Card dates saved.": "Listo, se guardaron las fechas.",
+    "Statement saved.": "Listo, se guardó lo de tu estado de cuenta.",
+    "closing day": "día de corte",
+    "payment days": "días para pagar"
 }

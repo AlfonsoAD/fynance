@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ChoiceGroup from '@/components/ChoiceGroup.vue';
 import EditableRow from '@/components/EditableRow.vue';
@@ -57,7 +57,13 @@ function submit() {
                                 >{{ account.subtype === 'credit' ? 'Debes ' : ''
                                 }}{{ formatMoney(account.balance) }}</span
                             >
-                            <span class="text-[15px] text-muted">{{ typeLabel(account.subtype) }}</span>
+                            <Link
+                                v-if="account.subtype === 'credit'"
+                                :href="`/w/${workspace.id}/cards/${account.id}`"
+                                class="text-[15px] font-semibold underline underline-offset-4"
+                                >Ver tarjeta</Link
+                            >
+                            <span v-else class="text-[15px] text-muted">{{ typeLabel(account.subtype) }}</span>
                         </span>
                     </EditableRow>
                 </ul>

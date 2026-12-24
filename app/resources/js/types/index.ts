@@ -53,6 +53,23 @@ export interface Movement {
     replaced_by: string | null;
 }
 
+export interface Card {
+    id: string;
+    name: string;
+    balance: string;
+    settings: { closing_day: number; payment_days: number } | null;
+    cycle: {
+        closed_on: string;
+        due_on: string;
+        next_closes_on: string;
+        statement: string | null;
+        confirmed: boolean;
+        paid: string;
+        remaining: string | null;
+        purchases: string;
+    } | null;
+}
+
 export type MovementType = 'expense' | 'income' | 'transfer';
 
 export interface MonthSummary {

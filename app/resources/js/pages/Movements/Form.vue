@@ -22,6 +22,9 @@ const props = defineProps<{
     requestKey: string;
 }>();
 
+const preset = new URLSearchParams(window.location.search);
+const presetAmount = parseMoney(preset.get('amount') ?? '');
+
 const base = `/w/${props.workspace.id}`;
 const back = props.original ? `${base}/movements/${props.original.id}` : base;
 const texts = {
@@ -58,7 +61,9 @@ const original = props.original;
 const known = (list: { value: string }[], id?: string | null) => (id && list.some((o) => o.value === id) ? id : '');
 const initialCategory = known(categories, isIncome ? original?.credit_id : original?.debit_id);
 
-const amount = ref(original ? formatMoney(original.amount).slice(1) : '');
+const amount = ref(
+    original ? formatMoney(original.amount).slice(1) : presetAmount ? formatMoney(presetAmount).slice(1) : '',
+);
 const amountInput = ref<HTMLInputElement>();
 const showAll = ref(categories.findIndex((c) => c.value === initialCategory) > 4);
 const showDetails = ref(!!original?.memo);
@@ -71,7 +76,7 @@ const form = useForm({
         ? known(sources, isIncome ? original.debit_id : original.credit_id)
         : known(sources, props.options.last_used) || (sources[0]?.value ?? ''),
     category: initialCategory,
-    to: known(targets, original?.debit_id),
+    to: known(targets, original?.debit_id ?? preset.get('to')),
     date: original?.occurred_on ?? props.today,
     memo: original?.memo ?? '',
 });

@@ -4,8 +4,9 @@ import { computed } from 'vue';
 import MonthRuler from '@/components/MonthRuler.vue';
 import MovementRow from '@/components/MovementRow.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { cardNote } from '@/lib/cards';
 import { formatMoney } from '@/lib/money';
-import type { Account, Member, MonthSummary, Movement, Workspace } from '@/types';
+import type { Account, Card, Member, MonthSummary, Movement, Workspace } from '@/types';
 
 const props = defineProps<{
     workspace: Workspace;
@@ -14,15 +15,15 @@ const props = defineProps<{
     members?: Member[];
     month: MonthSummary;
     recent: Movement[];
+    cards: Card[];
     today: string;
 }>();
 
 const base = computed(() => `/w/${props.workspace.id}`);
-const hasCard = computed(() => props.accounts.some((a) => a.subtype === 'credit'));
 const isFamily = computed(() => props.workspace.kind === 'family');
 const canManage = computed(() => props.workspace.role !== 'member');
 const liquid = computed(() => props.accounts.filter((a) => a.is_liquid));
-const other = computed(() => props.accounts.filter((a) => !a.is_liquid));
+const savings = computed(() => props.accounts.filter((a) => !a.is_liquid && a.subtype !== 'credit'));
 const total = computed(() => formatMoney(props.available).split('.'));
 </script>
 
@@ -79,7 +80,7 @@ const total = computed(() => formatMoney(props.available).split('.'));
                 <div class="mt-1.5 flex flex-wrap gap-x-6">
                     <Link :href="`${base}/movements/create?type=income`" class="link">Registrar ingreso</Link>
                     <Link v-if="accounts.length > 1" :href="`${base}/movements/create?type=transfer`" class="link">
-                        {{ hasCard ? 'Mover dinero o pagar tarjeta' : 'Mover dinero' }}
+                        {{ cards.length ? 'Mover dinero o pagar tarjeta' : 'Mover dinero' }}
                     </Link>
                 </div>
                 <section class="mt-8">
@@ -103,15 +104,26 @@ const total = computed(() => formatMoney(props.available).split('.'));
                 </section>
             </div>
             <div class="pt-9 md:pt-8">
-                <section v-if="other.length" class="mb-9">
-                    <h2 class="section-title">Ahorro y tarjetas</h2>
+                <section v-if="cards.length" class="mb-9">
+                    <h2 class="section-title">Tarjetas</h2>
                     <ul>
-                        <li v-for="account in other" :key="account.id" class="row">
+                        <li v-for="card in cards" :key="card.id">
+                            <Link :href="`${base}/cards/${card.id}`" class="row group">
+                                <span class="min-w-0">
+                                    <span class="block font-semibold group-hover:underline">{{ card.name }}</span>
+                                    <span class="text-[15px] text-muted">{{ cardNote(card, today) }}</span>
+                                </span>
+                                <span class="amount">Debes {{ formatMoney(card.balance) }}</span>
+                            </Link>
+                        </li>
+                    </ul>
+                </section>
+                <section v-if="savings.length" class="mb-9">
+                    <h2 class="section-title">Ahorro</h2>
+                    <ul>
+                        <li v-for="account in savings" :key="account.id" class="row">
                             <span class="font-semibold">{{ account.name }}</span>
-                            <span class="amount"
-                                >{{ account.subtype === 'credit' ? 'Debes ' : ''
-                                }}{{ formatMoney(account.balance) }}</span
-                            >
+                            <span class="amount">{{ formatMoney(account.balance) }}</span>
                         </li>
                     </ul>
                 </section>

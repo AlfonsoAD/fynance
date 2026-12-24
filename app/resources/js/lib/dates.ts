@@ -25,3 +25,7 @@ export function monthLabel(month: string): string {
     const text = format(`${month}-01`, { month: 'long', year: 'numeric' });
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+export const dayMonth = (day: string) => format(day, { day: 'numeric', month: 'long' });
+export const daysBetween = (from: string, to: string) =>
+    Math.round((parse(to).getTime() - parse(from).getTime()) / 86_400_000);

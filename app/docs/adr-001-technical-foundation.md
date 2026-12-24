@@ -33,3 +33,6 @@ Una categoría es una cuenta de ingreso o gasto con `subtype = 'category'`; no h
 
 ## Correcciones y anulaciones
 Un movimiento registrado no se edita. Corregir crea una reversa con la fecha original y un reemplazo en la misma transacción; anular crea solo la reversa. El historial oculta la versión reemplazada, que sigue accesible desde el detalle. Una transferencia hacia una tarjeta se guarda como `card_payment` y no cuenta como gasto.
+
+## Tarjetas de crédito
+`card_settings` guarda el día de corte y los días para pagar; el límite se calcula sumando días, porque «20 días después» no cae siempre en el mismo día del mes. Las compras del día de corte entran en ese corte. El pago para no generar intereses se deriva del libro hasta el corte menos los pagos posteriores, y `card_statements` guarda el monto del banco cuando una persona lo confirma, que tiene prioridad. Si la tarjeta se dio de alta después del corte, el monto es desconocido, nunca cero. No se modelan meses sin intereses, límite de crédito ni pago mínimo.
