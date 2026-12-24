@@ -55,5 +55,14 @@
     "Card dates saved.": "Listo, se guardaron las fechas.",
     "Statement saved.": "Listo, se guardó lo de tu estado de cuenta.",
     "closing day": "día de corte",
-    "payment days": "días para pagar"
+    "payment days": "días para pagar",
+    "Budget saved.": "Listo, se guardó el presupuesto.",
+    "That month can't be edited.": "Ese mes ya no se puede cambiar.",
+    "Check the amounts: use zero or more, with two decimals at most.": "Revisa los montos: usa cero o más, con dos decimales como máximo.",
+    "If that email has an account, we sent it a link.": "Si ese correo tiene cuenta, te enviamos un enlace.",
+    "Password saved. Log in with the new one.": "Listo. Entra con tu contraseña nueva.",
+    "That isn't your current password.": "Esa no es tu contraseña actual.",
+    "Password changed. Your other devices were logged out.": "Listo, cambió tu contraseña. Se cerró la sesión en tus otros equipos.",
+    "This password reset token is invalid.": "Este enlace ya se usó o venció. Pide uno nuevo.",
+    "current password": "contraseña actual"
 }

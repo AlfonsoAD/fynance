@@ -32,6 +32,7 @@ const rows = computed(() => {
     const account = {
         expense: ['Pagado con', m.credit_name],
         income: ['Entró a', m.debit_name],
+        refund: ['Volvió a', m.debit_name],
         opening: ['Cuenta', info.value.detail],
     }[m.kind];
     return [
@@ -48,6 +49,10 @@ const rows = computed(() => {
     ] as [string, string][];
 });
 
+const refundUrl = computed(() => {
+    const m = props.movement;
+    return `${base}/movements/create?type=refund&category=${m.debit_id}&account=${m.credit_id}&amount=${m.amount}`;
+});
 const cancel = () => form.post(`${base}/movements/${props.movement.id}/cancel`, { preserveScroll: true });
 </script>
 
@@ -80,8 +85,9 @@ const cancel = () => form.post(`${base}/movements/${props.movement.id}/cancel`, 
                 </div>
             </dl>
             <p v-if="error" role="alert" class="mt-4 font-semibold text-out">{{ error }}</p>
-            <div v-if="canChange" class="mt-3 flex gap-7">
+            <div v-if="canChange" class="mt-3 flex flex-wrap gap-x-7">
                 <Link :href="`${base}/movements/${movement.id}/edit`" class="link">Corregir</Link>
+                <Link v-if="movement.kind === 'expense'" :href="refundUrl" class="link">Me devolvieron dinero</Link>
                 <button type="button" class="link text-out" :disabled="form.processing" @click="dialog?.open()">
                     Anular
                 </button>

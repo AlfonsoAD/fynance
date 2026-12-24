@@ -2,6 +2,7 @@ package movements
 
 import (
 	"errors"
+	"slices"
 	"uuid"
 
 	"go.laravel.com/date"
@@ -35,7 +36,7 @@ type movementForm struct {
 func (f *movementForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Key, rule.Required, rule.UUID),
-		rule.Field(&f.Type, rule.Required, rule.In(movements.Expense, movements.Income, movements.Transfer)),
+		rule.Field(&f.Type, rule.Required, rule.In(movements.Expense, movements.Income, movements.Transfer, movements.Refund)),
 		rule.Field(&f.Amount, rule.Required, rule.DecimalBetween(0, 2), rule.Between(0, 999999999)),
 		rule.Field(&f.Date, rule.Required),
 		rule.Field(&f.Memo, rule.Max(200)),
@@ -102,7 +103,7 @@ func Create(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	kind := r.URL.Query().Get("type")
-	if kind != movements.Income && kind != movements.Transfer {
+	if !slices.Contains([]string{movements.Income, movements.Transfer, movements.Refund}, kind) {
 		kind = movements.Expense
 	}
 	return renderForm(r, w, kind, nil)

@@ -18,6 +18,7 @@ const (
 	Expense  = "expense"
 	Income   = "income"
 	Transfer = "transfer"
+	Refund   = "refund"
 )
 
 var (
@@ -93,21 +94,26 @@ func build(ctx context.Context, workspace uuid.UUID, in Input) (ledger.Movement,
 	if err != nil {
 		return m, err
 	}
-	if account != "asset" && (account != "liability" || in.Type != Expense) {
+	acceptsCard := in.Type == Expense || in.Type == Refund
+	if account != "asset" && (account != "liability" || !acceptsCard) {
 		return m, ErrAccount
 	}
 
 	debit, credit := in.CategoryID, in.AccountID
 	switch in.Type {
-	case Expense, Income:
+	case Expense, Income, Refund:
 		category, err := kindOf(ctx, workspace, in.CategoryID)
 		if err != nil {
 			return m, err
 		}
-		if category != in.Type {
+		want := in.Type
+		if in.Type == Refund {
+			want = Expense
+		}
+		if category != want {
 			return m, ErrCategory
 		}
-		if in.Type == Income {
+		if in.Type != Expense {
 			debit, credit = credit, debit
 		}
 	case Transfer:

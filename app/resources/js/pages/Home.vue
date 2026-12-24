@@ -5,6 +5,7 @@ import MonthRuler from '@/components/MonthRuler.vue';
 import MovementRow from '@/components/MovementRow.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { cardNote } from '@/lib/cards';
+import { monthLabel } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import type { Account, Card, Member, MonthSummary, Movement, Workspace } from '@/types';
 
@@ -16,6 +17,7 @@ const props = defineProps<{
     month: MonthSummary;
     recent: Movement[];
     cards: Card[];
+    budget: { planned: boolean; remaining: string; month: string };
     today: string;
 }>();
 
@@ -24,6 +26,13 @@ const isFamily = computed(() => props.workspace.kind === 'family');
 const canManage = computed(() => props.workspace.role !== 'member');
 const liquid = computed(() => props.accounts.filter((a) => a.is_liquid));
 const savings = computed(() => props.accounts.filter((a) => !a.is_liquid && a.subtype !== 'credit'));
+const budgetNote = computed(() => {
+    const { planned, remaining } = props.budget;
+    if (!planned) return 'Hacer uno';
+    return remaining.startsWith('-')
+        ? `Superado por ${formatMoney(remaining.slice(1))}`
+        : `Quedan ${formatMoney(remaining)}`;
+});
 const total = computed(() => formatMoney(props.available).split('.'));
 </script>
 
@@ -83,6 +92,12 @@ const total = computed(() => formatMoney(props.available).split('.'));
                         {{ cards.length ? 'Mover dinero o pagar tarjeta' : 'Mover dinero' }}
                     </Link>
                 </div>
+                <Link v-if="budget.planned || canManage" :href="`${base}/budget`" class="row group mt-5 border-t">
+                    <span class="font-semibold group-hover:underline"
+                        >Presupuesto de {{ monthLabel(budget.month).split(' ')[0]!.toLowerCase() }}</span
+                    >
+                    <span class="amount">{{ budgetNote }}</span>
+                </Link>
                 <section class="mt-8">
                     <div class="section-title flex items-baseline justify-between">
                         <h2>Lo último</h2>

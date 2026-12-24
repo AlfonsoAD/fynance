@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import ChoiceGroup from '@/components/ChoiceGroup.vue';
 import TextField from '@/components/TextField.vue';
@@ -42,6 +42,13 @@ const texts = {
         category: '¿De dónde vino?',
         save: 'Guardar ingreso',
     },
+    refund: {
+        title: 'Devolución',
+        amount: '¿Cuánto te devolvieron?',
+        account: '¿A dónde volvió el dinero?',
+        category: '¿De qué compra?',
+        save: 'Guardar devolución',
+    },
     transfer: {
         title: 'Mover dinero',
         amount: '¿Cuánto vas a mover?',
@@ -52,14 +59,21 @@ const texts = {
 }[props.type];
 
 const toChoices = (list: Option[]) => list.map((o) => ({ value: o.id, label: o.name }));
-const sources = toChoices(props.options.accounts.filter((a) => props.type === 'expense' || a.kind === 'asset'));
+const sources = toChoices(
+    props.options.accounts.filter((a) => ['expense', 'refund'].includes(props.type) || a.kind === 'asset'),
+);
 const targets = toChoices(props.options.accounts);
-const categories = toChoices(props.options.categories.filter((c) => c.kind === props.type));
+const categories = toChoices(
+    props.options.categories.filter((c) => c.kind === (props.type === 'income' ? 'income' : 'expense')),
+);
 
-const isIncome = props.type === 'income';
+const moneyIn = props.type === 'income' || props.type === 'refund';
 const original = props.original;
 const known = (list: { value: string }[], id?: string | null) => (id && list.some((o) => o.value === id) ? id : '');
-const initialCategory = known(categories, isIncome ? original?.credit_id : original?.debit_id);
+const initialCategory = known(
+    categories,
+    original ? (moneyIn ? original.credit_id : original.debit_id) : preset.get('category'),
+);
 
 const amount = ref(
     original ? formatMoney(original.amount).slice(1) : presetAmount ? formatMoney(presetAmount).slice(1) : '',
@@ -73,8 +87,8 @@ const form = useForm({
     type: props.type,
     amount: '',
     account: original
-        ? known(sources, isIncome ? original.debit_id : original.credit_id)
-        : known(sources, props.options.last_used) || (sources[0]?.value ?? ''),
+        ? known(sources, moneyIn ? original.debit_id : original.credit_id)
+        : known(sources, preset.get('account')) || known(sources, props.options.last_used) || (sources[0]?.value ?? ''),
     category: initialCategory,
     to: known(targets, original?.debit_id ?? preset.get('to')),
     date: original?.occurred_on ?? props.today,
@@ -165,6 +179,9 @@ function submit() {
                         Ver todas
                     </button>
                 </div>
+                <Link v-if="type === 'income' && !original" :href="`${base}/movements/create?type=refund`" class="link"
+                    >Me devolvieron una compra</Link
+                >
                 <ChoiceGroup
                     v-model="form.account"
                     class="mt-6"

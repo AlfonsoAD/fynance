@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/accounts"
+	"app/handlers/budgets"
 	"app/handlers/cards"
 	"app/handlers/categories"
 	"app/handlers/home"
@@ -17,6 +18,7 @@ import (
 	"app/handlers/members"
 	"app/handlers/more"
 	"app/handlers/movements"
+	"app/handlers/passwords"
 	"app/handlers/profile"
 	"app/handlers/sessions"
 )
@@ -25,6 +27,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store)
+		route.Get("/forgot-password", passwords.Forgot)
+		route.Post("/forgot-password", passwords.SendLink)
+		route.Get("/reset-password/{token}", passwords.Edit).Name("password.reset")
+		route.Post("/reset-password", passwords.Reset)
 	})
 
 	route.Get("/invitations/{token}", invitations.Show)
@@ -36,6 +42,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/profile", profile.Show)
 		route.Put("/profile/colors", profile.UpdateColors)
+		route.Put("/profile/password", passwords.Update)
 		route.Get("/household/create", households.Create)
 		route.Post("/household", households.Store)
 
@@ -49,6 +56,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/w/{workspace}/movements/{movement}/edit", movements.Edit)
 		route.Put("/w/{workspace}/movements/{movement}", movements.Update)
 		route.Post("/w/{workspace}/movements/{movement}/cancel", movements.Cancel)
+
+		route.Get("/w/{workspace}/budget", budgets.Show)
+		route.Put("/w/{workspace}/budget", budgets.Update)
 
 		route.Get("/w/{workspace}/accounts", accounts.Index)
 		route.Post("/w/{workspace}/accounts", accounts.Store)

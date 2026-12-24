@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import TextField from '@/components/TextField.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
 
@@ -32,6 +32,7 @@ const form = useForm({ email: '', password: '', remember: false });
             <button class="btn-primary" :disabled="form.processing">
                 {{ form.processing ? 'Entrando…' : 'Entrar' }}
             </button>
+            <Link href="/forgot-password" class="link">Olvidé mi contraseña</Link>
         </form>
     </GuestLayout>
 </template>

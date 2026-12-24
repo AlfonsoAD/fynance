@@ -70,7 +70,7 @@ export interface Card {
     } | null;
 }
 
-export type MovementType = 'expense' | 'income' | 'transfer';
+export type MovementType = 'expense' | 'income' | 'transfer' | 'refund';
 
 export interface MonthSummary {
     in: string;

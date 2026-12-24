@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { palette } from '@/lib/colors';
 import type { SharedProps, SpaceKind, Workspace } from '@/types';
@@ -13,6 +14,10 @@ const groups: { kind: SpaceKind; other: SpaceKind; label: string }[] = [
     { kind: 'personal', other: 'family', label: 'Color de Personal' },
     { kind: 'family', other: 'personal', label: 'Color de Familia' },
 ];
+
+const password = useForm({ current: '', password: '' });
+const changePassword = () =>
+    password.put('/profile/password', { preserveScroll: true, onSuccess: () => password.reset() });
 
 function choose(kind: SpaceKind, color: string) {
     failed.value = false;
@@ -58,6 +63,30 @@ function choose(kind: SpaceKind, color: string) {
         <p class="mt-4 text-[15px] text-muted">
             No puedes usar el mismo color en los dos espacios, para que siempre los distingas.
         </p>
+        <form class="mt-10 grid max-w-[420px] gap-5" @submit.prevent="changePassword">
+            <h2 class="section-title">Cambiar contraseña</h2>
+            <TextField
+                v-model="password.current"
+                label="Contraseña actual"
+                type="password"
+                autocomplete="current-password"
+                required
+                :error="password.errors.current"
+            />
+            <TextField
+                v-model="password.password"
+                label="Contraseña nueva"
+                type="password"
+                autocomplete="new-password"
+                minlength="10"
+                required
+                hint="Al menos 10 caracteres."
+                :error="password.errors.password"
+            />
+            <button class="btn-secondary" :disabled="password.processing">
+                {{ password.processing ? 'Guardando…' : 'Cambiar contraseña' }}
+            </button>
+        </form>
         <Link href="/logout" method="post" as="button" class="link mt-6">Salir</Link>
     </AppLayout>
 </template>

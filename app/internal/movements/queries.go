@@ -36,7 +36,7 @@ func (m Movement) Type() string {
 	switch m.Kind {
 	case "card_payment":
 		return Transfer
-	case Expense, Income, Transfer:
+	case Expense, Income, Transfer, Refund:
 		return m.Kind
 	}
 	return ""
@@ -78,7 +78,7 @@ func List(ctx context.Context, workspace uuid.UUID, f Filter) ([]Movement, error
 	case "out":
 		query += ` and da.kind = 'expense'`
 	case "in":
-		query += ` and ca.kind = 'income'`
+		query += ` and (ca.kind = 'income' or t.kind = 'refund')`
 	}
 	if f.Account != uuid.Nil() {
 		query += ` and ? in (da.id, ca.id)`

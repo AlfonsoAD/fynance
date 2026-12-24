@@ -6,6 +6,11 @@ import type { Workspace } from '@/types';
 
 const props = defineProps<{ workspace: Workspace }>();
 const items = computed(() => [
+    {
+        href: `/w/${props.workspace.id}/budget`,
+        label: 'Presupuesto',
+        note: 'Cuánto quieres gastar al mes y cuánto queda',
+    },
     { href: `/w/${props.workspace.id}/accounts`, label: 'Cuentas', note: 'Dónde está el dinero y cuánto hay' },
     { href: `/w/${props.workspace.id}/categories`, label: 'Categorías', note: 'En qué se gasta y de dónde entra' },
     ...(props.workspace.kind === 'family'

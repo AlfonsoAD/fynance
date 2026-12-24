@@ -36,3 +36,9 @@ Un movimiento registrado no se edita. Corregir crea una reversa con la fecha ori
 
 ## Tarjetas de crédito
 `card_settings` guarda el día de corte y los días para pagar; el límite se calcula sumando días, porque «20 días después» no cae siempre en el mismo día del mes. Las compras del día de corte entran en ese corte. El pago para no generar intereses se deriva del libro hasta el corte menos los pagos posteriores, y `card_statements` guarda el monto del banco cuando una persona lo confirma, que tiene prioridad. Si la tarjeta se dio de alta después del corte, el monto es desconocido, nunca cero. No se modelan meses sin intereses, límite de crédito ni pago mínimo.
+
+## Presupuesto y devoluciones
+Una devolución es `refund`: carga la cuenta y abona la categoría de gasto, así que baja el gasto neto y el presupuesto usado. Guardar un presupuesto reemplaza todos los límites del mes; los meses pasados no se editan. Categoría sin límite no es lo mismo que límite cero.
+
+## Contraseñas
+La recuperación usa los enlaces del framework (un solo uso, 60 minutos) y se envía dentro de la petición para no requerir un worker. El framework solo trae Resend y SES; mientras `MAIL_MAILER=log`, el enlace se escribe en el registro, por lo que producción debe configurar un proveedor.
