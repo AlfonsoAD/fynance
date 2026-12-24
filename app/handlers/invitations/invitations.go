@@ -2,6 +2,7 @@ package invitations
 
 import (
 	"errors"
+	"uuid"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/internal/audit"
 	"app/internal/workspaces"
 	"app/models"
 )
@@ -58,6 +60,9 @@ func Store(r *web.Request) *web.Response {
 		if err != nil {
 			return fail(r, err)
 		}
+		if err := joined(r, user.ID, id); err != nil {
+			return web.Fail(err)
+		}
 		return web.Redirect("/w/" + id.String())
 	}
 	form, err := r.Validate[register]()
@@ -68,10 +73,17 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return fail(r, err)
 	}
+	if err := joined(r, user.ID, id); err != nil {
+		return web.Fail(err)
+	}
 	if err := auth.Login(r, &user, false); err != nil {
 		return web.Fail(err)
 	}
 	return web.Redirect("/w/" + id.String())
+}
+
+func joined(r *web.Request, user int64, workspace uuid.UUID) error {
+	return audit.Record(r, audit.Event{Actor: user, Workspace: workspace, Action: "member.join"})
 }
 
 func fail(r *web.Request, err error) *web.Response {

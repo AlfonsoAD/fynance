@@ -1,6 +1,7 @@
 package members
 
 import (
+	"context"
 	"uuid"
 
 	"go.laravel.com/config"
@@ -10,6 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/internal/audit"
 	"app/internal/workspaces"
 	"app/models"
 )
@@ -55,7 +57,9 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(404)
 	}
-	if err := workspaces.RemoveMember(r, w.ID, id); err != nil {
+	if err := audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "member.remove", Entity: id}, func(ctx context.Context) error {
+		return workspaces.RemoveMember(ctx, w.ID, id)
+	}); err != nil {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", lang.Get(r, "Member removed."))
@@ -74,7 +78,11 @@ func Invite(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	token, err := workspaces.Invite(r, w.ID, models.CurrentUser(r).ID, form.Email, form.Role)
+	var token string
+	err = audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "invitation.create"}, func(ctx context.Context) (err error) {
+		token, err = workspaces.Invite(ctx, w.ID, models.CurrentUser(r).ID, form.Email, form.Role)
+		return err
+	})
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -91,7 +99,9 @@ func RevokeInvitation(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(404)
 	}
-	if err := workspaces.RevokeInvitation(r, w.ID, id); err != nil {
+	if err := audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "invitation.revoke", Entity: id}, func(ctx context.Context) error {
+		return workspaces.RevokeInvitation(ctx, w.ID, id)
+	}); err != nil {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", lang.Get(r, "Invitation canceled."))

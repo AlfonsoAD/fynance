@@ -1,6 +1,7 @@
 package bills
 
 import (
+	"context"
 	"errors"
 	"uuid"
 
@@ -13,6 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/internal/accounts"
+	"app/internal/audit"
 	"app/internal/bills"
 	"app/internal/calendar"
 	"app/internal/movements"
@@ -162,7 +164,9 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return respond(r, w, bills.Update(r, w.ID, parseID(r.PathValue("schedule")), f.terms()), "Payment saved.")
+	return respond(r, w, audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "bill.update", Entity: parseID(r.PathValue("schedule"))}, func(ctx context.Context) error {
+		return bills.Update(ctx, w.ID, parseID(r.PathValue("schedule")), f.terms())
+	}), "Payment saved.")
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -170,7 +174,9 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return respond(r, w, bills.Archive(r, w.ID, parseID(r.PathValue("schedule"))), "Payment removed.")
+	return respond(r, w, audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "bill.archive", Entity: parseID(r.PathValue("schedule"))}, func(ctx context.Context) error {
+		return bills.Archive(ctx, w.ID, parseID(r.PathValue("schedule")))
+	}), "Payment removed.")
 }
 
 func Show(r *web.Request) *web.Response {
@@ -227,7 +233,9 @@ func Link(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = bills.Link(r, w.ID, parseID(r.PathValue("occurrence")), parseID(f.Movement), bills.Settlement{Settles: f.Settles, Applied: f.Applied})
+	err = audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "bill.link", Entity: parseID(r.PathValue("occurrence"))}, func(ctx context.Context) error {
+		return bills.Link(ctx, w.ID, parseID(r.PathValue("occurrence")), parseID(f.Movement), bills.Settlement{Settles: f.Settles, Applied: f.Applied})
+	})
 	return respond(r, w, err, "Expense linked.")
 }
 
@@ -236,7 +244,9 @@ func Unlink(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return respond(r, w, bills.Unlink(r, w.ID, parseID(r.PathValue("occurrence")), parseID(r.PathValue("payment"))), "Expense unlinked.")
+	return respond(r, w, audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "bill.unlink", Entity: parseID(r.PathValue("occurrence"))}, func(ctx context.Context) error {
+		return bills.Unlink(ctx, w.ID, parseID(r.PathValue("occurrence")), parseID(r.PathValue("payment")))
+	}), "Expense unlinked.")
 }
 
 func Skip(r *web.Request) *web.Response {
@@ -244,7 +254,9 @@ func Skip(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return respond(r, w, bills.Skip(r, w.ID, parseID(r.PathValue("occurrence"))), "Payment skipped.")
+	return respond(r, w, audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "bill.skip", Entity: parseID(r.PathValue("occurrence"))}, func(ctx context.Context) error {
+		return bills.Skip(ctx, w.ID, parseID(r.PathValue("occurrence")))
+	}), "Payment skipped.")
 }
 
 func respond(r *web.Request, w workspaces.Workspace, err error, message string) *web.Response {

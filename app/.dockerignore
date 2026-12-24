@@ -1,0 +1,16 @@
+.env*
+.git
+.agents
+.claude
+*.exe
+/app
+node_modules
+public/build
+public/hot
+storage
+bootstrap/ssr
+docs
+tests
+deploy
+Dockerfile
+compose.yaml

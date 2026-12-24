@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/internal/audit"
 	"app/mails"
 	"app/models"
 )
@@ -85,7 +86,11 @@ func Reset(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := auth.ResetPassword[models.User](r, form.Email, form.Token, form.Password); err != nil {
+	user, err := auth.ResetPassword[models.User](r, form.Email, form.Token, form.Password)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := audit.Record(r, audit.Event{Actor: user.ID, Action: "password.reset"}); err != nil {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", lang.Get(r, "Password saved. Log in with the new one."))
@@ -101,6 +106,9 @@ func Update(r *web.Request) *web.Response {
 		return web.Invalid("current", lang.Get(r, "That isn't your current password."))
 	}
 	if err := auth.UpdatePassword(r, form.Password); err != nil {
+		return web.Fail(err)
+	}
+	if err := audit.Record(r, audit.Event{Actor: models.CurrentUser(r).ID, Action: "password.change"}); err != nil {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", lang.Get(r, "Password changed. Your other devices were logged out."))

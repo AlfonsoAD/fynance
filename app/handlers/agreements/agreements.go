@@ -1,6 +1,7 @@
 package agreements
 
 import (
+	"context"
 	"errors"
 	"uuid"
 
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/internal/audit"
 	"app/internal/calendar"
 	"app/internal/contributions"
 	"app/internal/workspaces"
@@ -79,7 +81,9 @@ func Update(r *web.Request) *web.Response {
 		}
 		a.Shares = append(a.Shares, entry)
 	}
-	err = contributions.Agree(r, models.CurrentUser(r).ID, w.ID, a)
+	err = audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "agreement.save"}, func(ctx context.Context) error {
+		return contributions.Agree(ctx, models.CurrentUser(r).ID, w.ID, a)
+	})
 	switch {
 	case errors.Is(err, contributions.ErrDate):
 		return web.Invalid("starts_on", lang.Get(r, "Choose a date from today on."))
@@ -99,7 +103,9 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := contributions.End(r, w.ID); err != nil {
+	if err := audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "agreement.end"}, func(ctx context.Context) error {
+		return contributions.End(ctx, w.ID)
+	}); err != nil {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", lang.Get(r, "Agreement ended."))

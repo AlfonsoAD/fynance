@@ -1,6 +1,7 @@
 package budgets
 
 import (
+	"context"
 	"errors"
 	"uuid"
 
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/internal/audit"
 	"app/internal/budgets"
 	"app/internal/calendar"
 	"app/internal/workspaces"
@@ -74,7 +76,9 @@ func Update(r *web.Request) *web.Response {
 		}
 		items = append(items, budgets.Item{CategoryID: id, Limit: i.Limit})
 	}
-	err = budgets.Save(r, models.CurrentUser(r).ID, w.ID, month, items)
+	err = audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "budget.save"}, func(ctx context.Context) error {
+		return budgets.Save(ctx, models.CurrentUser(r).ID, w.ID, month, items)
+	})
 	switch {
 	case errors.Is(err, budgets.ErrMonth):
 		return web.Invalid("month", lang.Get(r, "That month can't be edited."))

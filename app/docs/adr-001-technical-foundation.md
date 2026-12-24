@@ -20,10 +20,9 @@ Laravel Go 0.5.0 (beta), CLI 0.5.5, Go 1.27.5, Node 26.13.0, Vue 3.5.48, @inerti
 | Entrar y salir | `TestSessionLifecycle`; en navegador, también reinicio del servidor y rechazo (403) de un envío desde otro sitio |
 
 ## Pendiente
-- PWA en iPhone y Android con HTTPS.
-- Cookie `Secure`, imagen de Docker con digest y despliegue en Dokploy.
-
-- CI, respaldo y restauración.
+- PWA en iPhone y Android reales con HTTPS.
+- Despliegue en Dokploy, proveedor de correo y destino externo de respaldos.
+- Importación supervisada del histórico, si se decide no empezar con un corte limpio.
 
 ## Desarrollo
 Base de datos: contenedor `fynance-pg` en `127.0.0.1:5442`, volumen `fynance-pg18`. Pruebas: `go test ./...`. App: `laravel dev`.
@@ -54,3 +53,6 @@ Revisar compara el saldo real con el del libro a una fecha. Una diferencia exige
 
 ## PWA
 El service worker guarda solo `/build/assets/` y `offline.html`. Las páginas llevan `Cache-Control: no-store` y nunca se guardan. Sin conexión no se puede registrar nada.
+
+## Producción
+`compose.yaml` separa dos usuarios de base de datos: el dueño migra y respalda; la app solo lee y escribe filas, así que no puede vaciar el diario ni quitar sus candados. Los respaldos se cifran con una llave pública; la privada no vive en el servidor. No hay worker: el correo sale dentro de la petición y las cuotas y vencimientos se generan al consultar. Probado en local con datos sintéticos: arranque, CSP, cookie `Secure`, respaldo y restauración con la misma huella. Ver `operations.md`.

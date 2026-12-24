@@ -9,9 +9,11 @@ import (
 	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
+	"app/internal/audit"
 	"app/internal/calendar"
 	"app/internal/movements"
 	"app/internal/workspaces"
+	"app/models"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -27,6 +29,9 @@ func Show(r *web.Request) *web.Response {
 func Download(r *web.Request) *web.Response {
 	w, err := workspaces.FromRequest(r)
 	if err != nil {
+		return web.Fail(err)
+	}
+	if err := audit.Record(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "export.download"}); err != nil {
 		return web.Fail(err)
 	}
 	filter := movements.Filter{All: true}

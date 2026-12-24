@@ -1,0 +1,51 @@
+name: Checks
+
+on:
+    push:
+    pull_request:
+
+permissions:
+    contents: read
+
+defaults:
+    run:
+        working-directory: app
+
+jobs:
+    frontend:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with: { node-version: 26, cache: npm, cache-dependency-path: app/package-lock.json }
+            - run: npm ci
+            - run: npm run check
+            - run: npm run types:check
+            - run: npm run build
+
+    backend:
+        runs-on: ubuntu-24.04
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env: { POSTGRES_USER: fynance, POSTGRES_PASSWORD: synthetic, POSTGRES_DB: fynance_commits }
+                ports: ['5432:5432']
+                options: --health-cmd "pg_isready -U fynance" --health-interval 5s --health-retries 20
+        env:
+            APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+            DATABASE_URL: postgres://fynance:synthetic@127.0.0.1:5432/fynance
+            COMMITS_DATABASE_URL: postgres://fynance:synthetic@127.0.0.1:5432/fynance_commits
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-go@v5
+              with: { go-version-file: app/go.mod, cache-dependency-path: app/go.sum }
+            - run: test -z "$(gofmt -l bootstrap commands database handlers internal mails models routes services tests)"
+            - run: go vet ./...
+            - run: DATABASE_URL="$COMMITS_DATABASE_URL" go run . migrate --force
+            - run: go test ./...
+
+    image:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
+            - run: docker build .

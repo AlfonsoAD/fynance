@@ -1,0 +1,85 @@
+name: fynance
+
+x-app: &app
+    build: .
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp, /srv/storage:uid=65532]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [internal]
+    environment: &app-env
+        APP_NAME: Fynance
+        APP_KEY: ${APP_KEY:?}
+        APP_URL: ${APP_URL:?}
+        APP_LOCALE: es
+        APP_FALLBACK_LOCALE: en
+        DATABASE_URL: postgres://fynance_app:${APP_DB_PASSWORD:?}@postgres:5432/fynance?sslmode=disable
+        SESSION_DRIVER: database
+        SESSION_LIFETIME: 120
+        SESSION_SECURE_COOKIE: 'true'
+        CACHE_STORE: database
+        QUEUE_CONNECTION: sync
+        TRUSTED_PROXIES: ${TRUSTED_PROXIES:?}
+        MAIL_MAILER: ${MAIL_MAILER:?}
+        MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?}
+        MAIL_FROM_NAME: Fynance
+        RESEND_API_KEY: ${RESEND_API_KEY:-}
+
+services:
+    postgres:
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: fynance
+            POSTGRES_DB: fynance
+            POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:?}
+            APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
+        volumes:
+            - postgres:/var/lib/postgresql
+            - ./deploy/postgres:/docker-entrypoint-initdb.d:ro
+        networks: [internal]
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U fynance -d fynance']
+            interval: 5s
+            retries: 20
+
+    migrate:
+        <<: *app
+        restart: 'no'
+        command: [migrate, --force]
+        environment:
+            <<: *app-env
+            DATABASE_URL: postgres://fynance:${OWNER_DB_PASSWORD:?}@postgres:5432/fynance?sslmode=disable
+        depends_on:
+            postgres: { condition: service_healthy }
+
+    app:
+        <<: *app
+        networks: [internal, web]
+        ports: ['127.0.0.1:${APP_PORT:-8000}:8000']
+        depends_on:
+            migrate: { condition: service_completed_successfully }
+
+    backup:
+        build: deploy/backup
+        restart: unless-stopped
+        environment:
+            PGHOST: postgres
+            PGUSER: fynance
+            PGDATABASE: fynance
+            PGPASSWORD: ${OWNER_DB_PASSWORD:?}
+            BACKUP_RECIPIENT: ${BACKUP_RECIPIENT:?}
+            BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+        volumes: [backups:/backups]
+        networks: [internal, web]
+        depends_on:
+            migrate: { condition: service_completed_successfully }
+
+networks:
+    internal: { internal: true }
+    web:
+
+volumes:
+    postgres:
+    backups:

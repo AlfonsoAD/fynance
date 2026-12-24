@@ -1,6 +1,7 @@
 package accounts
 
 import (
+	"context"
 	"errors"
 	"uuid"
 
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/internal/accounts"
+	"app/internal/audit"
 	"app/internal/workspaces"
 	"app/models"
 )
@@ -80,7 +82,9 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return respond(r, accounts.Rename(r, w.ID, id, form.Name), "Account updated.")
+	return respond(r, audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "account.rename", Entity: id}, func(ctx context.Context) error {
+		return accounts.Rename(ctx, w.ID, id, form.Name)
+	}), "Account updated.")
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -88,7 +92,9 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return respond(r, accounts.Archive(r, w.ID, id), "Account archived.")
+	return respond(r, audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "account.archive", Entity: id}, func(ctx context.Context) error {
+		return accounts.Archive(ctx, w.ID, id)
+	}), "Account archived.")
 }
 
 func target(r *web.Request) (workspaces.Workspace, uuid.UUID, error) {

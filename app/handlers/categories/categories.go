@@ -1,6 +1,7 @@
 package categories
 
 import (
+	"context"
 	"errors"
 	"uuid"
 
@@ -11,7 +12,9 @@ import (
 	"go.laravel.com/web"
 
 	"app/internal/accounts"
+	"app/internal/audit"
 	"app/internal/workspaces"
+	"app/models"
 )
 
 type storeCategory struct {
@@ -67,7 +70,9 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return respond(r, accounts.RenameCategory(r, w.ID, id, form.Name), "Category updated.")
+	return respond(r, audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "category.rename", Entity: id}, func(ctx context.Context) error {
+		return accounts.RenameCategory(ctx, w.ID, id, form.Name)
+	}), "Category updated.")
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -75,7 +80,9 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return respond(r, accounts.ArchiveCategory(r, w.ID, id), "Category archived.")
+	return respond(r, audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "category.archive", Entity: id}, func(ctx context.Context) error {
+		return accounts.ArchiveCategory(ctx, w.ID, id)
+	}), "Category archived.")
 }
 
 func target(r *web.Request) (workspaces.Workspace, uuid.UUID, error) {
