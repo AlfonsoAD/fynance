@@ -13,7 +13,8 @@
 | `TRUSTED_PROXIES` | red del proxy de Dokploy, por ejemplo `10.0.0.0/8` |
 | `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `RESEND_API_KEY` | proveedor de correo. Con `log` no llegan los correos |
 | `BACKUP_RECIPIENT` | llave pública `age1...` del paso 2 |
-| `BACKUP_REMOTE` | destino de rclone fuera del servidor, por ejemplo `respaldo:fynance` |
+| `BACKUP_REMOTE` | `offsite:NOMBRE_DEL_BUCKET`, en un almacenamiento compatible con S3 fuera del servidor |
+| `OFFSITE_PROVIDER`, `OFFSITE_ENDPOINT`, `OFFSITE_REGION`, `OFFSITE_ACCESS_KEY_ID`, `OFFSITE_SECRET_ACCESS_KEY` | datos de ese almacenamiento |
 
 4. En Dokploy, asignar el dominio al servicio `app`, puerto 8000, con HTTPS. No publicar PostgreSQL.
 5. Crear a la primera persona: `docker compose run --rm migrate user:create`. Las demás entran por invitación.
@@ -23,7 +24,7 @@ Las migraciones corren solas antes de que arranque cada versión. Si una falla, 
 ## Respaldos
 Se hace uno al arrancar y otro cada día. Se conservan 30 días. Manual: `docker compose exec backup backup.sh`. Revisar cada semana que el registro diga `backup ok`.
 
-`BACKUP_REMOTE` necesita la configuración de rclone como variables `RCLONE_CONFIG_*` en el servicio `backup`. Sin destino remoto, perder el servidor es perder también los respaldos.
+La copia externa aún no se ha probado con un proveedor real: tras configurarla, correr un respaldo manual y confirmar que el archivo llegó. Sin destino externo, perder el servidor es perder también los respaldos.
 
 ## Restaurar
 Siempre se restaura a una base nueva; la actual no se toca.

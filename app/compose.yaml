@@ -71,6 +71,13 @@ services:
             PGPASSWORD: ${OWNER_DB_PASSWORD:?}
             BACKUP_RECIPIENT: ${BACKUP_RECIPIENT:?}
             BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+            RCLONE_CONFIG_OFFSITE_TYPE: s3
+            RCLONE_CONFIG_OFFSITE_PROVIDER: ${OFFSITE_PROVIDER:-Other}
+            RCLONE_CONFIG_OFFSITE_ENDPOINT: ${OFFSITE_ENDPOINT:-}
+            RCLONE_CONFIG_OFFSITE_REGION: ${OFFSITE_REGION:-}
+            RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${OFFSITE_ACCESS_KEY_ID:-}
+            RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${OFFSITE_SECRET_ACCESS_KEY:-}
+            RCLONE_S3_NO_CHECK_BUCKET: 'true'
         volumes: [backups:/backups]
         networks: [internal, web]
         depends_on:
