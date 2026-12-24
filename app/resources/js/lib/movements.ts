@@ -24,6 +24,15 @@ export function describe(m: Movement): { title: string; detail: string; flow: Fl
                 flow: 'neutral',
                 sign: '',
             };
+        case 'adjustment': {
+            const isGain = m.credit_name === 'Ajustes';
+            return {
+                title: 'Ajuste de saldo',
+                detail: isGain ? m.debit_name : m.credit_name,
+                flow: 'neutral',
+                sign: isGain ? '+' : '−',
+            };
+        }
         default:
             return { title: 'Traspaso', detail: `${m.credit_name} a ${m.debit_name}`, flow: 'neutral', sign: '' };
     }

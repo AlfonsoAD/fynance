@@ -1,6 +1,9 @@
 package bootstrap
 
 import (
+	"os"
+	"strings"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -13,6 +16,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/internal/security"
 	"app/internal/workspaces"
 	"app/jobs"
 	"app/lang"
@@ -32,6 +36,10 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			if proxies := os.Getenv("TRUSTED_PROXIES"); proxies != "" {
+				m.Proxies = strings.Split(proxies, ",")
+			}
+			m.Web.Append(security.Headers{Strict: cfg.App.Env == "production"})
 			m.Web.Append(auth.Session[models.User]{})
 
 			m.Web.Append(inertia.Middleware{

@@ -2,6 +2,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { colorValue } from '@/lib/colors';
+import { useOnline } from '@/lib/device';
 import type { SharedProps, Workspace } from '@/types';
 
 const props = defineProps<{
@@ -14,6 +15,7 @@ const props = defineProps<{
 }>();
 
 const page = usePage<SharedProps>();
+const online = useOnline();
 const user = computed(() => page.props.user);
 const active = computed(() => props.workspace?.kind ?? 'family');
 const personal = computed(() => page.props.workspaces?.find((w) => w.kind === 'personal'));
@@ -115,6 +117,9 @@ const sections = computed(() => [
             </div>
         </div>
         <div role="status">
+            <p v-if="!online" class="border-b-2 border-ink py-3 font-semibold">
+                <span class="container-page block">Sin conexión. Lo que ves puede no estar al día.</span>
+            </p>
             <p v-if="toast" class="bg-ink py-3.5 text-white"><span class="container-page block">{{ toast }}</span></p>
             <div v-if="recorded" class="bg-ink text-white">
                 <p class="container-page flex min-h-[54px] items-center justify-between gap-4">

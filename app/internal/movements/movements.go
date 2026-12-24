@@ -65,12 +65,22 @@ func Correct(ctx context.Context, actor int64, workspace, key uuid.UUID, origina
 		return uuid.Nil(), err
 	}
 	replacement.Replaces = &original.ID
-	ids, err := ledger.Post(ctx, actor, key, "movement.correct", reversal, replacement)
-	if err != nil {
-		return uuid.Nil(), closedError(err)
-	}
-	return db.SelectOne[uuid.UUID](ctx, `select id from transactions where workspace_id = ? and replaces_id = ? and id in (?, ?)`,
-		workspace, original.ID, ids[0], ids[1])
+	id, err := db.TransactionValueWithAttempts(ctx, 3, func(ctx context.Context) (uuid.UUID, error) {
+		if err := lockBill(ctx, workspace, original.ID); err != nil {
+			return uuid.Nil(), err
+		}
+		ids, err := ledger.Post(ctx, actor, key, "movement.correct", reversal, replacement)
+		if err != nil {
+			return uuid.Nil(), err
+		}
+		id, err := db.SelectOne[uuid.UUID](ctx, `select id from transactions where workspace_id = ? and replaces_id = ? and id in (?, ?)`,
+			workspace, original.ID, ids[0], ids[1])
+		if err != nil {
+			return id, err
+		}
+		return id, moveBill(ctx, workspace, original, id, in)
+	})
+	return id, closedError(err)
 }
 
 func Cancel(ctx context.Context, actor int64, workspace, key uuid.UUID, original Movement, reason string) error {
@@ -78,8 +88,16 @@ func Cancel(ctx context.Context, actor int64, workspace, key uuid.UUID, original
 	if err != nil {
 		return err
 	}
-	_, err = ledger.Post(ctx, actor, key, "movement.cancel", reversal)
-	return closedError(err)
+	return closedError(db.TransactionWithAttempts(ctx, 3, func(ctx context.Context) error {
+		if err := lockBill(ctx, workspace, original.ID); err != nil {
+			return err
+		}
+		if _, err := ledger.Post(ctx, actor, key, "movement.cancel", reversal); err != nil {
+			return err
+		}
+		_, err := releaseBill(ctx, workspace, original.ID)
+		return err
+	}))
 }
 
 func build(ctx context.Context, workspace uuid.UUID, in Input) (ledger.Movement, error) {

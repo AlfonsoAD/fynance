@@ -10,10 +10,12 @@ import (
 
 	"app/handlers/accounts"
 	"app/handlers/agreements"
+	"app/handlers/bills"
 	"app/handlers/budgets"
 	"app/handlers/cards"
 	"app/handlers/categories"
 	"app/handlers/contributions"
+	"app/handlers/exports"
 	"app/handlers/home"
 	"app/handlers/households"
 	"app/handlers/invitations"
@@ -22,6 +24,7 @@ import (
 	"app/handlers/movements"
 	"app/handlers/passwords"
 	"app/handlers/profile"
+	"app/handlers/reconciliations"
 	"app/handlers/sessions"
 )
 
@@ -75,6 +78,24 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/w/{workspace}/categories", categories.Store)
 		route.Put("/w/{workspace}/categories/{category}", categories.Update)
 		route.Delete("/w/{workspace}/categories/{category}", categories.Destroy)
+
+		route.Get("/w/{workspace}/bills", bills.Index)
+		route.Get("/w/{workspace}/bills/create", bills.Create)
+		route.Post("/w/{workspace}/bills", bills.Store)
+		route.Get("/w/{workspace}/bills/{schedule}/edit", bills.Edit)
+		route.Put("/w/{workspace}/bills/{schedule}", bills.Update)
+		route.Delete("/w/{workspace}/bills/{schedule}", bills.Destroy)
+		route.Get("/w/{workspace}/due/{occurrence}", bills.Show)
+		route.Post("/w/{workspace}/due/{occurrence}/pay", bills.Pay)
+		route.Post("/w/{workspace}/due/{occurrence}/link", bills.Link)
+		route.Post("/w/{workspace}/due/{occurrence}/skip", bills.Skip)
+		route.Post("/w/{workspace}/due/{occurrence}/payments/{payment}/unlink", bills.Unlink)
+
+		route.Get("/w/{workspace}/accounts/{account}/check", reconciliations.Show)
+		route.Post("/w/{workspace}/accounts/{account}/check", reconciliations.Store)
+
+		route.Get("/w/{workspace}/export", exports.Show)
+		route.Get("/w/{workspace}/export/movements.csv", exports.Download)
 
 		route.Get("/w/{workspace}/contributions", contributions.Index)
 		route.Get("/w/{workspace}/contributions/create", contributions.Create)

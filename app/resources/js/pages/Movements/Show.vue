@@ -34,6 +34,7 @@ const rows = computed(() => {
         income: ['Entró a', m.debit_name],
         refund: ['Volvió a', m.debit_name],
         opening: ['Cuenta', info.value.detail],
+        adjustment: ['Cuenta', info.value.detail],
     }[m.kind];
     return [
         ['Fecha', longDate(m.occurred_on, props.today)],

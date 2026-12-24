@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 
-defineProps<{ label: string; form: string; error?: string }>();
+defineProps<{ label: string; form: string; error?: string; currency?: string }>();
 const model = defineModel<string>({ required: true });
 const input = ref<HTMLInputElement>();
 const focus = () => input.value?.focus();
@@ -29,7 +29,7 @@ onMounted(focus);
                 aria-describedby="amount-error"
                 class="w-full min-w-0 flex-1 bg-transparent py-1 text-[clamp(40px,14vw,56px)] leading-[1.1] font-extrabold tracking-[-0.03em] outline-0 placeholder:text-ink/40 md:text-[72px]"
             />
-            <small>MXN</small>
+            <small>{{ currency ?? 'MXN' }}</small>
         </div>
         <p id="amount-error" role="alert" class="mt-2 font-extrabold empty:hidden">{{ error }}</p>
     </div>

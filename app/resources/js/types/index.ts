@@ -103,6 +103,48 @@ export interface ContributionPlan {
     shares: { member_id: string; name: string; amount: string; weight: number | null }[];
 }
 
+export interface Occurrence {
+    id: string;
+    schedule_id: string;
+    name: string;
+    due_on: string;
+    currency: string;
+    amount: string;
+    paid: string;
+    remaining: string;
+    paid_on: string | null;
+    skipped: boolean;
+}
+
+export interface Schedule {
+    id: string;
+    name: string;
+    amount: string;
+    currency: string;
+    frequency: string;
+    interval: number;
+    category_id: string;
+    next_on: string | null;
+}
+
+export interface BillPayment {
+    id: string;
+    movement_id: string;
+    occurred_on: string;
+    account: string;
+    amount: string;
+    applied: string;
+}
+
+export interface Reconciliation {
+    id: string;
+    as_of: string;
+    book: string;
+    observed: string;
+    note: string;
+    author: string;
+}
+
 export type MovementType = 'expense' | 'income' | 'transfer' | 'refund';
 
 export interface MonthSummary {

@@ -12,3 +12,17 @@ export function parseMoney(text: string): string | null {
     const match = /^(-?\d{1,9})(?:[.,](\d{1,2}))?$/.exec(value);
     return match ? `${match[1]}.${(match[2] ?? '').padEnd(2, '0')}` : null;
 }
+
+const cents = (amount: string) => {
+    const [whole = '0', part = ''] = amount.replace('-', '').split('.');
+    const value = BigInt(whole + part.padEnd(2, '0').slice(0, 2));
+    return amount.startsWith('-') ? -value : value;
+};
+
+export const compareMoney = (a: string, b: string) => Number(cents(a) > cents(b)) - Number(cents(a) < cents(b));
+
+export function subtractMoney(a: string, b: string): string {
+    const value = cents(a) - cents(b);
+    const digits = String(value < 0n ? -value : value).padStart(3, '0');
+    return `${value < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
+}

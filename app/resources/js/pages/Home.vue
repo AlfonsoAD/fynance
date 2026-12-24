@@ -4,11 +4,12 @@ import { computed } from 'vue';
 import MonthRuler from '@/components/MonthRuler.vue';
 import MovementRow from '@/components/MovementRow.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dueNote, inCurrency } from '@/lib/bills';
 import { cardNote } from '@/lib/cards';
 import { monthLabel } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { owes, statusNote } from '@/lib/contributions';
-import type { Account, Card, ContributionStatus, Member, MonthSummary, Movement, Workspace } from '@/types';
+import type { Account, Card, ContributionStatus, Member, MonthSummary, Movement, Occurrence, Workspace } from '@/types';
 
 const props = defineProps<{
     workspace: Workspace;
@@ -19,6 +20,7 @@ const props = defineProps<{
     month: MonthSummary;
     recent: Movement[];
     cards: Card[];
+    due: Occurrence[];
     budget: { planned: boolean; remaining: string; month: string };
     today: string;
 }>();
@@ -113,6 +115,19 @@ const total = computed(() => formatMoney(props.available).split('.'));
                         >Presupuesto de {{ monthLabel(budget.month).split(' ')[0]!.toLowerCase() }}</span
                     >
                     <span class="amount">{{ budgetNote }}</span>
+                </Link>
+                <Link v-if="due[0]" :href="`${base}/bills`" class="row group">
+                    <span class="min-w-0 wrap-anywhere">
+                        <span class="block font-semibold group-hover:underline"
+                            >{{ due[0].due_on < today ? 'Pago vencido' : 'Próximo pago' }}: {{ due[0].name }}</span
+                        >
+                        <span
+                            class="text-[15px]"
+                            :class="due[0].due_on < today ? 'font-semibold text-out' : 'text-muted'"
+                            >{{ dueNote(due[0], today) }}</span
+                        >
+                    </span>
+                    <span class="amount">{{ inCurrency(due[0].remaining, due[0].currency) }}</span>
                 </Link>
                 <section class="mt-8">
                     <div class="section-title flex items-baseline justify-between">

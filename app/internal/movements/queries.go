@@ -49,6 +49,9 @@ type Filter struct {
 	Direction string
 	Month     string
 	Account   uuid.UUID
+	From, To  *date.Date
+	Unlinked  bool // expenses still in force that aren't tied to a due payment
+	All       bool // includes versions replaced by a correction
 	Limit     int
 	Offset    int
 }
@@ -79,7 +82,22 @@ func Find(ctx context.Context, workspace, id uuid.UUID) (Movement, error) {
 }
 
 func List(ctx context.Context, workspace uuid.UUID, f Filter) ([]Movement, error) {
-	query, args := selectMovements+notReplaced, []any{workspace}
+	query, args := selectMovements, []any{workspace}
+	if !f.All {
+		query += notReplaced
+	}
+	if f.Unlinked {
+		query += ` and t.kind = 'expense' and not exists (select 1 from transactions r where r.workspace_id = t.workspace_id and r.reversal_of_id = t.id)
+			and not exists (select 1 from occurrence_payments p where p.transaction_id = t.id and p.reversed_at is null)`
+	}
+	if f.From != nil {
+		query += ` and t.occurred_on >= ?`
+		args = append(args, *f.From)
+	}
+	if f.To != nil {
+		query += ` and t.occurred_on <= ?`
+		args = append(args, *f.To)
+	}
 	switch f.Direction {
 	case "out":
 		query += ` and da.kind = 'expense'`
@@ -98,7 +116,7 @@ func List(ctx context.Context, workspace uuid.UUID, f Filter) ([]Movement, error
 		query += ` and strpos(translate(lower(concat_ws(' ', da.name, ca.name, t.memo, u.name, cu.name)), 'áéíóúü', 'aeiouu'), translate(lower(?), 'áéíóúü', 'aeiouu')) > 0`
 		args = append(args, strings.TrimSpace(f.Search))
 	}
-	return db.Select[Movement](ctx, query+` order by t.occurred_on desc, t.id desc limit ? offset ?`, append(args, f.Limit, f.Offset)...)
+	return db.Select[Movement](ctx, query+` order by t.occurred_on desc, t.id desc limit nullif(?, 0) offset ?`, append(args, f.Limit, f.Offset)...)
 }
 
 func Months(ctx context.Context, workspace uuid.UUID) ([]string, error) {

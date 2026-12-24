@@ -5,6 +5,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/internal/accounts"
+	"app/internal/bills"
 	"app/internal/budgets"
 	"app/internal/calendar"
 	"app/internal/cards"
@@ -43,13 +44,20 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if err := bills.Refresh(r, w.ID); err != nil {
+		return web.Fail(err)
+	}
+	due, err := bills.Open(r, w.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
 	recent, err := movements.List(r, w.ID, movements.Filter{Limit: 6})
 	if err != nil {
 		return web.Fail(err)
 	}
 	props := inertia.Props{
 		"workspace": w, "accounts": list, "available": accounts.Available(list),
-		"month": month, "budget": map[string]any{"planned": budget.Planned, "remaining": budget.Remaining, "month": budget.Month}, "recent": recent, "cards": cardList, "today": calendar.Today(r),
+		"month": month, "budget": map[string]any{"planned": budget.Planned, "remaining": budget.Remaining, "month": budget.Month}, "recent": recent, "cards": cardList, "due": due[:min(len(due), 1)], "today": calendar.Today(r),
 	}
 	if w.IsFamily() {
 		members, err := workspaces.Members(r, w.ID)

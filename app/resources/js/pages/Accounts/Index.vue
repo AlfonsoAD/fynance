@@ -64,6 +64,13 @@ function submit() {
                                 >Ver tarjeta</Link
                             >
                             <span v-else class="text-[15px] text-muted">{{ typeLabel(account.subtype) }}</span>
+                            <Link
+                                v-if="canManage"
+                                :href="`/w/${workspace.id}/accounts/${account.id}/check`"
+                                class="ml-4 text-[15px] font-semibold underline underline-offset-4"
+                                :aria-label="`Revisar saldo de ${account.name}`"
+                                >Revisar</Link
+                            >
                         </span>
                     </EditableRow>
                 </ul>

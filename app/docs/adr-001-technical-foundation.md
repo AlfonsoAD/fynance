@@ -45,3 +45,12 @@ La recuperación usa los enlaces del framework (un solo uso, 60 minutos) y se en
 
 ## Aportaciones
 El acuerdo se versiona: cambiarlo cierra el anterior y no toca las cuotas pasadas ni lo aportado. Las cuotas se generan al consultar, 35 días por adelantado, sin worker. Aportar publica dos movimientos en una sola transacción (sale del espacio personal, entra al fondo) y se aplica a la cuota más antigua; lo que sobra queda a favor. Quien administra puede registrar lo recibido, y eso nunca toca el espacio personal de nadie. El hogar no ve de qué cuenta salió el dinero. Una aportación solo se anula desde Aportaciones, para revertir ambos lados. Orden de bloqueo: acuerdo, integrantes, cuentas.
+
+## Próximos pagos
+Un pago programado es un recordatorio: no mueve dinero hasta que alguien lo paga o lo vincula a un gasto ya registrado. Las fechas se generan al consultar, 30 días por adelantado. Cambiar un pago no toca lo vencido ni lo pagado. Lo pagado se mide en la moneda del compromiso: los pesos de un pago en dólares son los que salieron de verdad, sin tipo de cambio supuesto. Si se corrige o anula el gasto, el vínculo lo sigue. Orden de bloqueo: fecha programada y después cuentas.
+
+## Revisión de saldos y exportación
+Revisar compara el saldo real con el del libro a una fecha. Una diferencia exige motivo y genera un movimiento `adjustment` contra patrimonio, así que no cuenta como gasto ni ingreso. Si el saldo cambió mientras se revisaba, se rechaza. El CSV incluye todas las versiones con su estado; las vigentes suman los saldos.
+
+## PWA
+El service worker guarda solo `/build/assets/` y `offline.html`. Las páginas llevan `Cache-Control: no-store` y nunca se guardan. Sin conexión no se puede registrar nada.
