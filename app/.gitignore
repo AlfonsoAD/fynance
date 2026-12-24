@@ -17,5 +17,6 @@
 /public/build
 /public/hot
 /storage/framework/air
+/storage/framework/browser-results
 /storage/framework/air-queue
 Thumbs.db

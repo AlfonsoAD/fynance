@@ -19,6 +19,7 @@ This is a full-stack Laravel for Go application with an Inertia + Vue 3 + TypeSc
 ## Commands
 
 - Run tests: `go test ./...` (filter by name, e.g. `go test ./tests/feature -run Posts`)
+- Run browser tests: `npm run test:browser` (builds the frontend, needs Chrome and a `fynance_browser` database; run one with `npx playwright test goals`)
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `go run . <command>` if the `laravel` CLI is not installed
 - Vet Go: `go vet ./...`
 - Format Go: `gofmt -w .`
@@ -54,5 +55,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - Comment only a non-obvious *why*.
 - Money is written only through `ledger.Post`. Never use floats or insert entries by hand. Balances are derived, never stored.
 - `tests/commits` uses real commits and connections on the `fynance_commits` database, for concurrency and trigger tests.
+- `tests/browser` covers whole flows in Chrome with a new synthetic person per test. Add to it when a flow changes.
+- Money tied to a goal goes through `internal/goals`. Lock order: due payment, goals, accounts.
 - Never put real family data in code, seeds, tests, or Git.
 - Technical decision and open items: `docs/adr-001-technical-foundation.md`.
