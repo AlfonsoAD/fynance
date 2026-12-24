@@ -26,6 +26,7 @@ var (
 	ErrDate        = errors.New("movements: date is in the future")
 	ErrAccount     = errors.New("movements: invalid account")
 	ErrCategory    = errors.New("movements: invalid category")
+	ErrConcept     = errors.New("movements: invalid detail")
 	ErrSameAccount = errors.New("movements: accounts must differ")
 	ErrClosed      = errors.New("movements: already corrected or canceled")
 	ErrNotEditable = errors.New("movements: this kind can't be changed here")
@@ -37,6 +38,7 @@ type Input struct {
 	Amount     numeric.Decimal
 	AccountID  uuid.UUID
 	CategoryID uuid.UUID
+	ConceptID  uuid.UUID // optional part of the category
 	ToID       uuid.UUID
 	Date       date.Date
 	Memo       string
@@ -131,6 +133,17 @@ func build(ctx context.Context, workspace uuid.UUID, in Input) (ledger.Movement,
 		if category != want {
 			return m, ErrCategory
 		}
+		if in.ConceptID != uuid.Nil() {
+			valid, err := db.SelectOne[bool](ctx, `select exists (select 1 from concepts where id = ? and workspace_id = ? and category_id = ?)`,
+				in.ConceptID, workspace, in.CategoryID)
+			if err != nil {
+				return m, err
+			}
+			if !valid {
+				return m, ErrConcept
+			}
+			m.Concept = &in.ConceptID
+		}
 		if in.Type != Expense {
 			debit, credit = credit, debit
 		}
@@ -171,7 +184,7 @@ func reverse(workspace uuid.UUID, original Movement, reason string) (ledger.Move
 		return ledger.Movement{}, ErrNotEditable
 	}
 	return ledger.Movement{
-		WorkspaceID: workspace, Kind: "reversal", OccurredOn: original.OccurredOn, Memo: reason, ReversalOf: &original.ID,
+		WorkspaceID: workspace, Kind: "reversal", OccurredOn: original.OccurredOn, Memo: reason, ReversalOf: &original.ID, Concept: original.ConceptID,
 		Lines: []ledger.Line{ledger.Debit(original.CreditID, original.Amount), ledger.Credit(original.DebitID, original.Amount)},
 	}, nil
 }

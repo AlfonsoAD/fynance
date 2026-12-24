@@ -1,4 +1,4 @@
-import type { Movement } from '@/types';
+import type { Concept, Movement } from '@/types';
 
 export type Flow = 'in' | 'out' | 'neutral';
 
@@ -43,3 +43,12 @@ const key = (workspace: string) => `history:${workspace}`;
 export const rememberHistory = (workspace: string) => sessionStorage.setItem(key(workspace), window.location.search);
 export const historyUrl = (workspace: string) =>
     `/w/${workspace}/history${sessionStorage.getItem(key(workspace)) ?? ''}`;
+
+// A corrected movement keeps offering its own detail, even after it left the budget.
+export function conceptChoices(concepts: Concept[], category: string, original?: Movement | null) {
+    const list = concepts.filter((c) => c.category_id === category).map((c) => ({ value: c.id, label: c.name }));
+    const own = original?.concept_id;
+    if (own && [original.debit_id, original.credit_id].includes(category) && !list.some((c) => c.value === own))
+        list.push({ value: own, label: original.concept });
+    return list.length ? [...list, { value: '', label: 'Sin detalle' }] : [];
+}

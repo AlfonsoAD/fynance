@@ -111,5 +111,8 @@
     "export.contribution": "Aportación",
     "export.active": "Vigente",
     "export.corrected": "Reemplazado",
-    "export.canceled": "Anulado"
+    "export.canceled": "Anulado",
+    "Choose one of the details of that category.": "Elige uno de los detalles de esa categoría.",
+    "Give each detail its own name.": "Ponle a cada renglón un nombre distinto.",
+    "export.detail": "Detalle"
 }

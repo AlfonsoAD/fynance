@@ -36,6 +36,7 @@ type Movement struct {
 	Lines       []Line     `json:"lines"`
 	ReversalOf  *uuid.UUID `json:"reversal_of"`
 	Replaces    *uuid.UUID `json:"replaces"`
+	Concept     *uuid.UUID `json:"concept,omitempty"`
 }
 
 func Debit(account uuid.UUID, amount numeric.Decimal) Line {
@@ -173,9 +174,9 @@ func lockAccounts(ctx context.Context, movements []Movement) error {
 }
 
 func insert(ctx context.Context, actor int64, request uuid.UUID, m Movement) (uuid.UUID, error) {
-	id, err := db.SelectOne[uuid.UUID](ctx, `insert into transactions (workspace_id, request_id, kind, occurred_on, memo, created_by, reversal_of_id, replaces_id)
-		values (?, ?, ?, ?, nullif(?, ''), ?, ?, ?) returning id`,
-		m.WorkspaceID, request, m.Kind, m.OccurredOn, m.Memo, actor, m.ReversalOf, m.Replaces)
+	id, err := db.SelectOne[uuid.UUID](ctx, `insert into transactions (workspace_id, request_id, kind, occurred_on, memo, created_by, reversal_of_id, replaces_id, concept_id)
+		values (?, ?, ?, ?, nullif(?, ''), ?, ?, ?, ?) returning id`,
+		m.WorkspaceID, request, m.Kind, m.OccurredOn, m.Memo, actor, m.ReversalOf, m.Replaces, m.Concept)
 	if err != nil {
 		return id, err
 	}

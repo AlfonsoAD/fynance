@@ -11,6 +11,7 @@ const info = computed(() => describe(props.movement));
 const note = computed(() =>
     [
         props.showDate && shortDate(props.movement.occurred_on, props.today),
+        props.movement.concept,
         info.value.detail,
         props.workspace.kind === 'family' && props.movement.author,
         props.movement.memo,

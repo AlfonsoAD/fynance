@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AmountField from '@/components/AmountField.vue';
 import ChoiceGroup from '@/components/ChoiceGroup.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
@@ -9,12 +9,14 @@ import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { cadenceOf, cadences } from '@/lib/bills';
 import { editableAmount, useMoneyForm } from '@/lib/moneyForm';
-import type { Schedule, Workspace } from '@/types';
+import { conceptChoices } from '@/lib/movements';
+import type { Concept, Schedule, Workspace } from '@/types';
 
 const props = defineProps<{
     workspace: Workspace;
     schedule: Schedule | null;
     categories: { id: string; name: string; kind: string }[];
+    concepts: Concept[];
     today: string;
     newId: string;
 }>();
@@ -32,7 +34,13 @@ const form = useForm({
     interval: 1,
     next_on: s?.next_on ?? props.today,
     category: s?.category_id ?? '',
+    concept: props.concepts.some((c) => c.id === s?.concept_id) ? s!.concept_id! : '',
 });
+const concepts = computed(() => conceptChoices(props.concepts, form.category));
+watch(
+    () => form.category,
+    () => (form.concept = ''),
+);
 const { amount, failure, send } = useMoneyForm(form, editableAmount(s?.amount));
 const amountField = ref<InstanceType<typeof AmountField>>();
 const dialog = ref<InstanceType<typeof ConfirmDialog>>();
@@ -95,6 +103,13 @@ function submit() {
                     label="¿En qué categoría va?"
                     :options="categories"
                     :error="form.errors.category"
+                />
+                <ChoiceGroup
+                    v-if="concepts.length"
+                    v-model="form.concept"
+                    label="¿Cuál?"
+                    :options="concepts"
+                    :error="form.errors.concept"
                 />
                 <ChoiceGroup
                     v-model="form.currency"

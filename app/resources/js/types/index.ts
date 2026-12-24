@@ -49,6 +49,8 @@ export interface Movement {
     canceled: boolean;
     cancel_reason: string;
     corrected: boolean;
+    concept_id: string | null;
+    concept: string;
     contributor: string;
     household_id: string | null;
     replaces: string | null;
@@ -124,6 +126,7 @@ export interface Schedule {
     frequency: string;
     interval: number;
     category_id: string;
+    concept_id: string | null;
     next_on: string | null;
 }
 
@@ -143,6 +146,12 @@ export interface Reconciliation {
     observed: string;
     note: string;
     author: string;
+}
+
+export interface Concept {
+    id: string;
+    name: string;
+    category_id: string;
 }
 
 export type MovementType = 'expense' | 'income' | 'transfer' | 'refund';

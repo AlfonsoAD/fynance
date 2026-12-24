@@ -22,13 +22,16 @@ var (
 )
 
 type Line struct {
-	ID        uuid.UUID        `json:"id"`
-	Name      string           `json:"name"`
-	Limit     *numeric.Decimal `json:"limit" db:"limit_amount"`
-	Previous  *numeric.Decimal `json:"previous" db:"previous_amount"`
-	Spent     numeric.Decimal  `json:"spent"`
-	Percent   int              `json:"percent"`
-	Remaining *numeric.Decimal `json:"remaining" db:"-"`
+	ID         uuid.UUID        `json:"id"`
+	Name       string           `json:"name"`
+	Limit      *numeric.Decimal `json:"limit" db:"limit_amount"`
+	Previous   *numeric.Decimal `json:"previous" db:"previous_amount"`
+	Spent      numeric.Decimal  `json:"spent"`
+	Percent    int              `json:"percent"`
+	Remaining  *numeric.Decimal `json:"remaining" db:"-"`
+	Detailed   bool             `json:"detailed"` // whether it can be split
+	Details    []Detail         `json:"details" db:"-"`
+	Undetailed numeric.Decimal  `json:"undetailed" db:"-"`
 }
 
 // Budget totals only cover categories with a limit; everything else adds up in Unplanned.
@@ -44,13 +47,14 @@ type Budget struct {
 
 type Item struct {
 	CategoryID uuid.UUID
-	Limit      numeric.Decimal
+	Limit      numeric.Decimal // ignored when there are details: they add up to it
+	Details    []DetailItem
 }
 
 func Find(ctx context.Context, workspace uuid.UUID, month date.Date) (Budget, error) {
 	month = calendar.MonthOf(month)
 	lines, err := db.Select[Line](ctx, `
-		select a.id, a.name, i.limit_amount, p.limit_amount as previous_amount, coalesce(s.spent, 0)::numeric(20,2) as spent,
+		select a.id, a.name, a.subtype = 'category' as detailed, i.limit_amount, p.limit_amount as previous_amount, coalesce(s.spent, 0)::numeric(20,2) as spent,
 			(case when i.limit_amount > 0 then least(100, greatest(0, floor(coalesce(s.spent, 0) * 100 / i.limit_amount))) else 0 end)::int as percent
 		from accounts a
 		left join budget_items i on i.account_id = a.id
@@ -66,10 +70,21 @@ func Find(ctx context.Context, workspace uuid.UUID, month date.Date) (Budget, er
 			and (a.archived_at is null or i.limit_amount is not null or coalesce(s.spent, 0) <> 0)
 		order by a.display_order, a.created_at, a.id`,
 		month, month.AddMonths(-1), workspace, month, month.AddMonths(1), workspace)
+	if err != nil {
+		return Budget{}, err
+	}
+	details, err := findDetails(ctx, workspace, month)
 	zero := numeric.MustParse("0.00")
 	b := Budget{Month: month.String()[:7], Lines: lines, Limit: zero, Spent: zero, Remaining: zero, Unplanned: zero}
 	for i := range lines {
 		l := &lines[i]
+		l.Details, l.Undetailed = details[l.ID], l.Spent
+		if l.Details == nil {
+			l.Details = []Detail{}
+		}
+		for _, d := range l.Details {
+			l.Undetailed = l.Undetailed.Sub(d.Spent)
+		}
 		if l.Limit == nil {
 			b.Unplanned = b.Unplanned.Add(l.Spent)
 			continue
@@ -95,9 +110,17 @@ func Save(ctx context.Context, actor int64, workspace uuid.UUID, month date.Date
 	if !Editable(ctx, month) {
 		return ErrMonth
 	}
-	highest := numeric.FromInt(999_999_999)
-	for _, item := range items {
-		if item.Limit.Sign() < 0 || item.Limit.Scale() > 2 || item.Limit.Cmp(highest) > 0 {
+	for i, item := range items {
+		if err := checkDetails(item.Details); err != nil {
+			return err
+		}
+		if len(item.Details) > 0 {
+			items[i].Limit = numeric.MustParse("0.00")
+			for _, d := range item.Details {
+				items[i].Limit = items[i].Limit.Add(d.Limit)
+			}
+		}
+		if !validLimit(items[i].Limit) {
 			return ErrLimit
 		}
 	}
@@ -105,6 +128,10 @@ func Save(ctx context.Context, actor int64, workspace uuid.UUID, month date.Date
 		budget, err := db.SelectOne[uuid.UUID](ctx, `insert into budgets (workspace_id, month_start, updated_by) values (?, ?, ?)
 			on conflict (workspace_id, month_start) do update set updated_by = excluded.updated_by, updated_at = now() returning id`,
 			workspace, month, actor)
+		if err != nil {
+			return err
+		}
+		before, err := db.Select[uuid.UUID](ctx, `delete from budget_details where budget_id = ? returning concept_id`, budget)
 		if err != nil {
 			return err
 		}
@@ -121,7 +148,10 @@ func Save(ctx context.Context, actor int64, workspace uuid.UUID, month date.Date
 			if len(saved) == 0 {
 				return ErrCategory
 			}
+			if err := saveDetails(ctx, workspace, budget, item.CategoryID, item.Details); err != nil {
+				return err
+			}
 		}
-		return nil
+		return retire(ctx, workspace, before)
 	})
 }

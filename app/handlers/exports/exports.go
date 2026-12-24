@@ -55,7 +55,7 @@ func Download(r *web.Request) *web.Response {
 	out.WriteString("\uFEFF") // Excel needs it to read accents
 	rows := csv.NewWriter(&out)
 	rows.UseCRLF = true
-	header := []string{"date", "type", "concept", "from", "to", "amount", "note", "author", "status", "id"}
+	header := []string{"date", "type", "concept", "detail", "from", "to", "amount", "note", "author", "status", "id"}
 	for i, column := range header {
 		header[i] = text(column)
 	}
@@ -71,7 +71,7 @@ func Download(r *web.Request) *web.Response {
 			status = "canceled"
 		}
 		if err := rows.Write([]string{
-			m.OccurredOn.String(), text(m.Kind), safe(concept(m)), safe(m.CreditName), safe(m.DebitName), m.Amount.String(),
+			m.OccurredOn.String(), text(m.Kind), safe(concept(m)), safe(m.Concept), safe(m.CreditName), safe(m.DebitName), m.Amount.String(),
 			safe(m.Memo), safe(m.Author), text(status), m.ID.String(),
 		}); err != nil {
 			return web.Fail(err)

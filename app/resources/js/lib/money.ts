@@ -21,8 +21,11 @@ const cents = (amount: string) => {
 
 export const compareMoney = (a: string, b: string) => Number(cents(a) > cents(b)) - Number(cents(a) < cents(b));
 
-export function subtractMoney(a: string, b: string): string {
-    const value = cents(a) - cents(b);
+export const subtractMoney = (a: string, b: string) => fromCents(cents(a) - cents(b));
+
+export const sumMoney = (amounts: string[]) => fromCents(amounts.reduce((total, a) => total + cents(a), 0n));
+
+function fromCents(value: bigint): string {
     const digits = String(value < 0n ? -value : value).padStart(3, '0');
     return `${value < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
 }

@@ -19,6 +19,7 @@ const horizonDays = 30
 var (
 	ErrDate     = errors.New("bills: invalid date")
 	ErrCategory = errors.New("bills: invalid category")
+	ErrConcept  = errors.New("bills: invalid detail")
 	ErrAmount   = errors.New("bills: invalid amount")
 	ErrApplied  = errors.New("bills: more than what is left")
 	ErrSettled  = errors.New("bills: nothing left to pay")
@@ -36,6 +37,7 @@ type Schedule struct {
 	Interval   int64           `json:"interval" db:"interval_count"`
 	AnchorOn   date.Date       `json:"-"`
 	CategoryID uuid.UUID       `json:"category_id"`
+	ConceptID  *uuid.UUID      `json:"concept_id"`
 	NextOn     *date.Date      `json:"next_on" db:"-"`
 }
 
@@ -47,9 +49,10 @@ type Terms struct {
 	Interval   int
 	NextOn     date.Date
 	CategoryID uuid.UUID
+	ConceptID  *uuid.UUID
 }
 
-const selectSchedules = `select id, name, amount, currency, frequency, interval_count, anchor_on, category_id
+const selectSchedules = `select id, name, amount, currency, frequency, interval_count, anchor_on, category_id, concept_id
 	from schedules where workspace_id = ? and archived_at is null`
 
 func Schedules(ctx context.Context, workspace uuid.UUID) ([]Schedule, error) {
@@ -94,9 +97,9 @@ func Create(ctx context.Context, actor int64, workspace, id uuid.UUID, t Terms) 
 			return err
 		}
 		created, err := db.Select[uuid.UUID](ctx, `insert into schedules
-			(id, workspace_id, name, amount, currency, frequency, interval_count, anchor_on, category_id, created_by)
-			values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing returning id`,
-			id, workspace, t.Name, t.Amount, t.Currency, t.Frequency, t.Interval, t.NextOn, t.CategoryID, actor)
+			(id, workspace_id, name, amount, currency, frequency, interval_count, anchor_on, category_id, concept_id, created_by)
+			values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing returning id`,
+			id, workspace, t.Name, t.Amount, t.Currency, t.Frequency, t.Interval, t.NextOn, t.CategoryID, t.ConceptID, actor)
 		if err != nil {
 			return err
 		}
@@ -138,8 +141,8 @@ func Update(ctx context.Context, workspace, id uuid.UUID, t Terms) error {
 			t.Amount, t.Currency, id, today); err != nil {
 			return err
 		}
-		if _, err := db.Exec(ctx, `update schedules set name = ?, amount = ?, currency = ?, frequency = ?, interval_count = ?, anchor_on = ?, category_id = ?
-			where id = ?`, t.Name, t.Amount, t.Currency, t.Frequency, t.Interval, anchor, t.CategoryID, id); err != nil {
+		if _, err := db.Exec(ctx, `update schedules set name = ?, amount = ?, currency = ?, frequency = ?, interval_count = ?, anchor_on = ?, category_id = ?, concept_id = ?
+			where id = ?`, t.Name, t.Amount, t.Currency, t.Frequency, t.Interval, anchor, t.CategoryID, t.ConceptID, id); err != nil {
 			return err
 		}
 		return Refresh(ctx, workspace)
@@ -219,8 +222,19 @@ func (t Terms) check(ctx context.Context, workspace uuid.UUID) error {
 	}
 	valid, err := db.SelectOne[bool](ctx, `select exists (select 1 from accounts where id = ? and workspace_id = ?
 		and kind = 'expense' and subtype = 'category' and archived_at is null)`, t.CategoryID, workspace)
+	if err != nil {
+		return err
+	}
+	if !valid {
+		return ErrCategory
+	}
+	if t.ConceptID == nil {
+		return nil
+	}
+	valid, err = db.SelectOne[bool](ctx, `select exists (select 1 from concepts where id = ? and workspace_id = ? and category_id = ?)`,
+		*t.ConceptID, workspace, t.CategoryID)
 	if err == nil && !valid {
-		err = ErrCategory
+		err = ErrConcept
 	}
 	return err
 }

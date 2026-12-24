@@ -6,9 +6,10 @@ import ChoiceGroup from '@/components/ChoiceGroup.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { conceptChoices } from '@/lib/movements';
 import { parseMoney } from '@/lib/money';
 import { editableAmount, useMoneyForm } from '@/lib/moneyForm';
-import type { Movement, MovementType, Workspace } from '@/types';
+import type { Concept, Movement, MovementType, Workspace } from '@/types';
 
 interface Option {
     id: string;
@@ -19,7 +20,7 @@ interface Option {
 const props = defineProps<{
     workspace: Workspace;
     type: MovementType;
-    options: { accounts: Option[]; categories: Option[]; last_used: string | null };
+    options: { accounts: Option[]; categories: Option[]; concepts: Concept[]; last_used: string | null };
     original: Movement | null;
     today: string;
     requestKey: string;
@@ -88,6 +89,7 @@ const form = useForm({
         ? known(sources, moneyIn ? original.debit_id : original.credit_id)
         : known(sources, preset.get('account')) || known(sources, props.options.last_used) || (sources[0]?.value ?? ''),
     category: initialCategory,
+    concept: original?.concept_id ?? preset.get('concept') ?? '',
     to: known(targets, original?.debit_id ?? preset.get('to')),
     date: original?.occurred_on ?? props.today,
     memo: original?.memo ?? '',
@@ -97,8 +99,16 @@ const { amount, failure, send } = useMoneyForm(
     editableAmount(original?.amount ?? parseMoney(preset.get('amount') ?? '')),
 );
 const visibleCategories = computed(() => (showAll.value ? categories : categories.slice(0, 5)));
+const concepts = computed(() => conceptChoices(props.options.concepts, form.category, original));
 const movementError = computed(() => (form.errors as Record<string, string>).movement);
 
+watch(
+    () => form.category,
+    () => {
+        form.concept = '';
+        form.clearErrors('concept');
+    },
+);
 watch(
     () => [form.category, form.account, form.to],
     () => form.clearErrors('category', 'account', 'to'),
@@ -140,6 +150,14 @@ function submit() {
                     <button v-if="!showAll && categories.length > 5" type="button" class="link" @click="showAll = true">
                         Ver todas
                     </button>
+                    <ChoiceGroup
+                        v-if="concepts.length"
+                        v-model="form.concept"
+                        class="mt-6"
+                        label="¿Cuál?"
+                        :options="concepts"
+                        :error="form.errors.concept"
+                    />
                 </div>
                 <Link v-if="type === 'income' && !original" :href="`${base}/movements/create?type=refund`" class="link"
                     >Me devolvieron una compra</Link

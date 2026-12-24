@@ -44,6 +44,7 @@ const rows = computed(() => {
                   ['Sale de', m.credit_name],
                   ['Entra a', m.debit_name],
               ]),
+        ...(m.concept ? [['Detalle', m.concept]] : []),
         ...(props.workspace.kind === 'family' ? [['Registró', m.author]] : []),
         ...(m.memo ? [['Nota', m.memo]] : []),
         ...(m.cancel_reason ? [['Motivo de anulación', m.cancel_reason]] : []),
@@ -52,7 +53,7 @@ const rows = computed(() => {
 
 const refundUrl = computed(() => {
     const m = props.movement;
-    return `${base}/movements/create?type=refund&category=${m.debit_id}&account=${m.credit_id}&amount=${m.amount}`;
+    return `${base}/movements/create?type=refund&category=${m.debit_id}&account=${m.credit_id}&amount=${m.amount}${m.concept_id ? `&concept=${m.concept_id}` : ''}`;
 });
 const cancel = () => form.post(`${base}/movements/${props.movement.id}/cancel`, { preserveScroll: true });
 </script>

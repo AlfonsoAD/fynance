@@ -31,6 +31,7 @@ type scheduleForm struct {
 	Interval  int             `json:"interval"`
 	NextOn    date.Date       `json:"next_on"`
 	Category  string          `json:"category"`
+	Concept   string          `json:"concept"`
 }
 
 func (f *scheduleForm) Rules() validation.Rules {
@@ -46,8 +47,12 @@ func (f *scheduleForm) Rules() validation.Rules {
 }
 
 func (f *scheduleForm) terms() bills.Terms {
-	return bills.Terms{Name: f.Name, Amount: f.Amount, Currency: f.Currency, Frequency: f.Frequency, Interval: f.Interval,
+	t := bills.Terms{Name: f.Name, Amount: f.Amount, Currency: f.Currency, Frequency: f.Frequency, Interval: f.Interval,
 		NextOn: f.NextOn, CategoryID: parseID(f.Category)}
+	if id := parseID(f.Concept); id != uuid.Nil() {
+		t.ConceptID = &id
+	}
+	return t
 }
 
 type paymentForm struct {
@@ -139,7 +144,7 @@ func form(r *web.Request, s *bills.Schedule) *web.Response {
 		return web.Fail(err)
 	}
 	return inertia.Render("Bills/Form", inertia.Props{
-		"workspace": w, "schedule": s, "categories": options.Categories, "today": calendar.Today(r), "newId": uuid.New(),
+		"workspace": w, "schedule": s, "categories": options.Categories, "concepts": options.Concepts, "today": calendar.Today(r), "newId": uuid.New(),
 	})
 }
 
@@ -270,6 +275,7 @@ func respond(r *web.Request, w workspaces.Workspace, err error, message string) 
 		{movements.ErrDate, "date", "Choose today or an earlier date."},
 		{movements.ErrAccount, "account", "Choose an account."},
 		{bills.ErrCategory, "category", "Choose a category."},
+		{bills.ErrConcept, "concept", "Choose one of the details of that category."},
 		{movements.ErrCategory, "payment", "Its category is archived. Edit the payment first."},
 		{bills.ErrApplied, "applied", "That is more than what is left."},
 		{bills.ErrSettled, "payment", "This was already paid or skipped."},

@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/internal/audit"
+	"app/internal/bills"
 	"app/internal/budgets"
 	"app/internal/calendar"
 	"app/internal/workspaces"
@@ -21,8 +22,16 @@ import (
 )
 
 type item struct {
-	ID    string          `json:"id"`
-	Limit numeric.Decimal `json:"limit"`
+	ID      string          `json:"id"`
+	Limit   numeric.Decimal `json:"limit"`
+	Details []detail        `json:"details"`
+}
+
+type detail struct {
+	ID       string          `json:"id"`
+	Name     string          `json:"name"`
+	Limit    numeric.Decimal `json:"limit"`
+	Schedule string          `json:"schedule"`
 }
 
 type budgetForm struct {
@@ -48,9 +57,13 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	scheduled, err := bills.PlannedIn(r, w.ID, calendar.MonthOf(month))
+	if err != nil {
+		return web.Fail(err)
+	}
 	editable := budgets.Editable(r, month)
 	return inertia.Render("Budget", inertia.Props{
-		"workspace": w, "budget": budget, "canEdit": w.CanManage() && editable,
+		"workspace": w, "budget": budget, "scheduled": scheduled, "canEdit": w.CanManage() && editable,
 		"previousMonth": monthOf(month.AddMonths(-1)), "nextMonth": next(r, month),
 	})
 }
@@ -74,7 +87,11 @@ func Update(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Invalid("items", lang.Get(r, "Reload the page and try again."))
 		}
-		items = append(items, budgets.Item{CategoryID: id, Limit: i.Limit})
+		entry := budgets.Item{CategoryID: id, Limit: i.Limit}
+		for _, d := range i.Details {
+			entry.Details = append(entry.Details, budgets.DetailItem{ConceptID: parseID(d.ID), Name: d.Name, Limit: d.Limit, ScheduleID: parseID(d.Schedule)})
+		}
+		items = append(items, entry)
 	}
 	err = audit.Do(r, audit.Event{Actor: models.CurrentUser(r).ID, Workspace: w.ID, Action: "budget.save"}, func(ctx context.Context) error {
 		return budgets.Save(ctx, models.CurrentUser(r).ID, w.ID, month, items)
@@ -84,6 +101,8 @@ func Update(r *web.Request) *web.Response {
 		return web.Invalid("month", lang.Get(r, "That month can't be edited."))
 	case errors.Is(err, budgets.ErrLimit):
 		return web.Invalid("items", lang.Get(r, "Check the amounts: use zero or more, with two decimals at most."))
+	case errors.Is(err, budgets.ErrDetail):
+		return web.Invalid("items", lang.Get(r, "Give each detail its own name."))
 	case errors.Is(err, budgets.ErrCategory):
 		return web.Invalid("items", lang.Get(r, "Reload the page and try again."))
 	case err != nil:
@@ -101,3 +120,11 @@ func next(r *web.Request, month date.Date) any {
 }
 
 func monthOf(d date.Date) string { return d.String()[:7] }
+
+func parseID(s string) uuid.UUID {
+	id, err := uuid.Parse(s)
+	if err != nil {
+		return uuid.Nil()
+	}
+	return id
+}

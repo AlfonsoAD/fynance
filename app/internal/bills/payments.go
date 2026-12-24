@@ -2,6 +2,7 @@ package bills
 
 import (
 	"context"
+	"strings"
 	"uuid"
 
 	"go.laravel.com/date"
@@ -23,14 +24,17 @@ type Occurrence struct {
 	Remaining  numeric.Decimal `json:"remaining"`
 	PaidOn     *date.Date      `json:"paid_on"`
 	CategoryID uuid.UUID       `json:"-"`
+	ConceptID  *uuid.UUID      `json:"-"`
+	Concept    string          `json:"-"`
 	Skipped    bool            `json:"skipped"`
 }
 
 const selectOccurrences = `
 	select o.id, o.schedule_id, s.name, o.due_on, o.currency, o.expected_amount as amount, p.paid,
-		(o.expected_amount - p.paid)::numeric(20,2) as remaining, p.paid_on, s.category_id, o.cancelled_at is not null as skipped
+		(o.expected_amount - p.paid)::numeric(20,2) as remaining, p.paid_on, s.category_id, k.id as concept_id, coalesce(k.name, '') as concept, o.cancelled_at is not null as skipped
 	from scheduled_occurrences o
 	join schedules s on s.id = o.schedule_id
+	left join concepts k on k.id = s.concept_id and k.archived_at is null
 	cross join lateral (select coalesce(sum(p.applied_amount), 0)::numeric(20,2) as paid, max(t.occurred_on) as paid_on
 		from occurrence_payments p join transactions t on t.id = p.transaction_id
 		where p.occurrence_id = o.id and p.reversed_at is null) p
@@ -92,9 +96,14 @@ func Pay(ctx context.Context, actor int64, workspace, key, occurrence uuid.UUID,
 		if err != nil {
 			return err
 		}
-		id, err := movements.Record(ctx, actor, workspace, key, movements.Input{
-			Type: movements.Expense, Amount: e.Amount, AccountID: e.AccountID, CategoryID: o.CategoryID, Date: e.Date, Memo: o.Name,
-		})
+		in := movements.Input{Type: movements.Expense, Amount: e.Amount, AccountID: e.AccountID, CategoryID: o.CategoryID, Date: e.Date, Memo: o.Name}
+		if o.ConceptID != nil {
+			in.ConceptID = *o.ConceptID
+			if strings.EqualFold(o.Concept, o.Name) {
+				in.Memo = ""
+			}
+		}
+		id, err := movements.Record(ctx, actor, workspace, key, in)
 		if err != nil {
 			return err
 		}

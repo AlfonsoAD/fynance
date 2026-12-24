@@ -24,6 +24,8 @@ type Movement struct {
 	DebitName    string          `json:"debit_name"`
 	CreditID     uuid.UUID       `json:"credit_id"`
 	CreditName   string          `json:"credit_name"`
+	ConceptID    *uuid.UUID      `json:"concept_id"`
+	Concept      string          `json:"concept"`
 	Canceled     bool            `json:"canceled"`
 	CancelReason string          `json:"cancel_reason"`
 	Corrected    bool            `json:"corrected"`
@@ -63,8 +65,10 @@ const selectMovements = `
 		coalesce((select r.memo from transactions r where r.workspace_id = t.workspace_id and r.reversal_of_id = t.id), '') as cancel_reason,
 		t.replaces_id is not null as corrected, t.replaces_id as replaces,
 		(select p.id from transactions p where p.workspace_id = t.workspace_id and p.replaces_id = t.id) as replaced_by,
+		t.concept_id, coalesce(k.name, '') as concept,
 		coalesce(cu.name, '') as contributor, c1.workspace_id as household_id
 	from transactions t
+	left join concepts k on k.id = t.concept_id
 	left join contributions c1 on t.kind = 'contribution' and t.id in (c1.family_transaction_id, c1.personal_transaction_id)
 	left join workspace_members cm on cm.id = c1.member_id
 	left join users cu on cu.id = cm.user_id
@@ -113,7 +117,7 @@ func List(ctx context.Context, workspace uuid.UUID, f Filter) ([]Movement, error
 		args = append(args, first, first.AddMonths(1))
 	}
 	if f.Search != "" {
-		query += ` and strpos(translate(lower(concat_ws(' ', da.name, ca.name, t.memo, u.name, cu.name)), 'áéíóúü', 'aeiouu'), translate(lower(?), 'áéíóúü', 'aeiouu')) > 0`
+		query += ` and strpos(translate(lower(concat_ws(' ', da.name, ca.name, t.memo, k.name, u.name, cu.name)), 'áéíóúü', 'aeiouu'), translate(lower(?), 'áéíóúü', 'aeiouu')) > 0`
 		args = append(args, strings.TrimSpace(f.Search))
 	}
 	return db.Select[Movement](ctx, query+` order by t.occurred_on desc, t.id desc limit nullif(?, 0) offset ?`, append(args, f.Limit, f.Offset)...)
@@ -163,10 +167,17 @@ type Option struct {
 	Kind string    `json:"kind"`
 }
 
+type ConceptOption struct {
+	ID         uuid.UUID `json:"id"`
+	Name       string    `json:"name"`
+	CategoryID uuid.UUID `json:"category_id"`
+}
+
 type Options struct {
-	Accounts   []Option   `json:"accounts"`
-	Categories []Option   `json:"categories"`
-	LastUsed   *uuid.UUID `json:"last_used"`
+	Accounts   []Option        `json:"accounts"`
+	Categories []Option        `json:"categories"`
+	Concepts   []ConceptOption `json:"concepts"`
+	LastUsed   *uuid.UUID      `json:"last_used"`
 }
 
 // FormOptions lists what the form offers: most used categories first, and the account this person used last.
@@ -186,6 +197,10 @@ func FormOptions(ctx context.Context, actor int64, workspace uuid.UUID) (Options
 		where a.workspace_id = ? and a.subtype = 'category' and a.archived_at is null
 		order by coalesce(used.uses, 0) desc, a.display_order, a.created_at, a.id`,
 		workspace, calendar.Today(ctx).AddDays(-60), workspace); err != nil {
+		return o, err
+	}
+	if o.Concepts, err = db.Select[ConceptOption](ctx, `select id, name, category_id from concepts
+		where workspace_id = ? and archived_at is null order by lower(name), id`, workspace); err != nil {
 		return o, err
 	}
 	last, err := db.Select[uuid.UUID](ctx, `
