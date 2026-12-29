@@ -6,6 +6,7 @@ import GoalRow from '@/components/GoalRow.vue';
 import MonthRuler from '@/components/MonthRuler.vue';
 import MovementRow from '@/components/MovementRow.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { adviceText } from '@/lib/advice';
 import { dueNote, inCurrency } from '@/lib/bills';
 import { cardNote } from '@/lib/cards';
 import { monthLabel } from '@/lib/dates';
@@ -14,6 +15,7 @@ import { compareMoney, formatMoney } from '@/lib/money';
 import { owes, statusNote } from '@/lib/contributions';
 import type {
     Account,
+    Advice,
     Card,
     ContributionStatus,
     Debt,
@@ -28,6 +30,7 @@ import type {
 const props = defineProps<{
     workspace: Workspace;
     accounts: Account[];
+    advice: Advice[];
     available: string;
     members?: Member[];
     contribution?: ContributionStatus | null;
@@ -64,6 +67,7 @@ const setAside = computed(() =>
         .filter((s) => compareMoney(s.amount, '0.00') > 0)
         .map((s) => `${formatMoney(s.amount)} ${s.use}`),
 );
+const tips = computed(() => props.advice.map(adviceText));
 const total = computed(() => formatMoney(props.available).split('.'));
 </script>
 
@@ -136,6 +140,23 @@ const total = computed(() => formatMoney(props.available).split('.'));
                         {{ cards.length ? 'Mover dinero o pagar tarjeta' : 'Mover dinero' }}
                     </Link>
                 </div>
+                <section v-if="tips.length" class="mt-6">
+                    <h2 class="section-title">Recomendaciones</h2>
+                    <ul>
+                        <li v-for="tip in tips" :key="tip.title">
+                            <Link :href="`${base}/${tip.path}`" class="row group">
+                                <span class="min-w-0 wrap-anywhere">
+                                    <span
+                                        class="block font-semibold group-hover:underline"
+                                        :class="{ 'text-out': tip.urgent }"
+                                        >{{ tip.title }}</span
+                                    >
+                                    <span class="text-[15px] text-muted tabular-nums">{{ tip.detail }}</span>
+                                </span>
+                            </Link>
+                        </li>
+                    </ul>
+                </section>
                 <Link v-if="contribution" :href="`${base}/contributions`" class="row group mt-5 border-t">
                     <span>
                         <span class="block font-semibold group-hover:underline">Tu aportación</span>

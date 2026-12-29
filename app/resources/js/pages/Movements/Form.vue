@@ -8,7 +8,7 @@ import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { heldChoices } from '@/lib/goals';
 import { conceptChoices } from '@/lib/movements';
-import { compareMoney, formatMoney, parseMoney } from '@/lib/money';
+import { compareMoney, formatMoney, parseMoney, subtractMoney } from '@/lib/money';
 import { editableAmount, useMoneyForm } from '@/lib/moneyForm';
 import type { Concept, GoalHolding, GoalOption, Movement, MovementType, Workspace } from '@/types';
 
@@ -29,6 +29,7 @@ const props = defineProps<{
         holdings: GoalHolding[];
         last_used: string | null;
     };
+    budgetLeft: Record<string, string>;
     original: Movement | null;
     today: string;
     requestKey: string;
@@ -136,6 +137,15 @@ function goalChoices() {
 
 const visibleCategories = computed(() => (showAll.value ? categories : categories.slice(0, 5)));
 const concepts = computed(() => conceptChoices(props.options.concepts, form.category, original));
+const overBudget = computed(() => {
+    const left = props.budgetLeft[form.category];
+    const spending = parseMoney(amount.value);
+    if (!left || !spending || form.date.slice(0, 7) !== props.today.slice(0, 7)) return '';
+    const after = subtractMoney(left, spending);
+    if (compareMoney(spending, '0.00') <= 0 || compareMoney(after, '0.00') >= 0) return '';
+    const name = categories.find((c) => c.value === form.category)?.label;
+    return `Con este gasto, ${name} supera su presupuesto por ${formatMoney(after.slice(1))}. Puedes guardarlo de todos modos.`;
+});
 const movementError = computed(() => (form.errors as Record<string, string>).movement);
 
 watch(
@@ -193,6 +203,9 @@ function submit() {
                     <button v-if="!showAll && categories.length > 5" type="button" class="link" @click="showAll = true">
                         Ver todas
                     </button>
+                    <p role="status" class="font-semibold tabular-nums" :class="{ 'mt-3': overBudget }">
+                        {{ overBudget }}
+                    </p>
                     <ChoiceGroup
                         v-if="concepts.length"
                         v-model="form.concept"
