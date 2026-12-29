@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/internal/audit"
+	"app/internal/push"
 	"app/internal/signin"
 	"app/internal/twofactor"
 	"app/internal/workspaces"
@@ -114,6 +115,9 @@ func Update(r *web.Request) *web.Response {
 	}
 	// Saving the same password again signs out the devices that never gave a code.
 	if err := auth.UpdatePassword(r, form.Current); err != nil {
+		return web.Fail(err)
+	}
+	if err := push.ForgetAll(r, user.ID); err != nil {
 		return web.Fail(err)
 	}
 	return ShowCodes(r, codes)

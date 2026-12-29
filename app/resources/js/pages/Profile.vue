@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { palette } from '@/lib/colors';
+import { signOut } from '@/lib/push';
 import type { SharedProps, SpaceKind, Workspace } from '@/types';
 
 defineProps<{ workspace: Workspace; twoFactor: boolean }>();
@@ -94,6 +95,6 @@ function choose(kind: SpaceKind, color: string) {
                 {{ password.processing ? 'Guardando…' : 'Cambiar contraseña' }}
             </button>
         </form>
-        <Link href="/logout" method="post" as="button" class="link mt-6">Salir</Link>
+        <button type="button" class="link mt-6" @click="signOut">Salir</button>
     </AppLayout>
 </template>

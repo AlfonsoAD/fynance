@@ -7,8 +7,10 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/internal/push"
 	"app/internal/signin"
 	"app/internal/twofactor"
+	"app/models"
 )
 
 type credentials struct {
@@ -22,6 +24,15 @@ func (f *credentials) Rules() validation.Rules {
 		rule.Field(&f.Email, rule.Required, rule.Email),
 		rule.Field(&f.Password, rule.Required),
 	)
+}
+
+// departure names the browser, so it stops getting this person's notifications.
+type departure struct {
+	Endpoint string `json:"endpoint"`
+}
+
+func (f *departure) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Endpoint, rule.Max(2000)))
 }
 
 func Create(r *web.Request) *web.Response {
@@ -49,6 +60,15 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
+	form, err := r.Validate[departure]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	if form.Endpoint != "" {
+		if err := push.Forget(r, models.CurrentUser(r).ID, form.Endpoint); err != nil {
+			return web.Fail(err)
+		}
+	}
 	if err := auth.Logout(r); err != nil {
 		return web.Fail(err)
 	}
