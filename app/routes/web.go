@@ -21,6 +21,7 @@ import (
 	"app/handlers/contributions"
 	"app/handlers/debtpayments"
 	"app/handlers/debts"
+	"app/handlers/devices"
 	"app/handlers/exports"
 	"app/handlers/goals"
 	"app/handlers/home"
@@ -29,12 +30,14 @@ import (
 	"app/handlers/members"
 	"app/handlers/more"
 	"app/handlers/movements"
+	"app/handlers/notifications"
 	"app/handlers/passwords"
 	"app/handlers/profile"
 	"app/handlers/reconciliations"
 	"app/handlers/recoverycodes"
 	"app/handlers/reservations"
 	"app/handlers/sessions"
+	"app/handlers/testnotifications"
 	"app/handlers/turns"
 )
 
@@ -65,6 +68,11 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Put("/profile/two-factor", authenticators.Update)
 		route.Delete("/profile/two-factor", authenticators.Destroy)
 		route.Post("/profile/recovery-codes", recoverycodes.Store)
+		route.Get("/profile/notifications", notifications.Show)
+		route.Put("/profile/notifications", notifications.Update)
+		route.Post("/profile/notifications/test", testnotifications.Store)
+		route.Post("/profile/devices", devices.Store)
+		route.Delete("/profile/devices", devices.Destroy)
 		route.Get("/household/create", households.Create)
 		route.Post("/household", households.Store)
 

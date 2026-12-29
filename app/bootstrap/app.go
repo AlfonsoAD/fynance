@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"os"
 	"strings"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
@@ -17,6 +18,7 @@ import (
 	"app/database/schema"
 	"app/database/seeders"
 	"app/internal/readiness"
+	"app/internal/reminders"
 	"app/internal/security"
 	"app/internal/workspaces"
 	"app/jobs"
@@ -63,6 +65,13 @@ func Options() laravel.Options {
 		Jobs:      jobs.All,
 
 		Services: laravel.BuildServices(services.New),
+
+		// The server sends the reminders itself, so hosting needs no separate scheduler.
+		Ticks: []laravel.Tick{{
+			Name: "daily-reminders", Every: 5 * time.Minute, Jitter: 30 * time.Second, Immediately: true,
+			When: func(host laravel.Host) bool { return host.IsServer() },
+			Run:  reminders.Daily,
+		}},
 	}
 }
 

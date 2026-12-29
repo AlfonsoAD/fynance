@@ -20,7 +20,7 @@ Laravel Go 0.5.0 (beta), CLI 0.5.5, Go 1.27.5, Node 26.13.0, Vue 3.5.48, @inerti
 | Entrar y salir | `TestSessionLifecycle`; en navegador, también reinicio del servidor y rechazo (403) de un envío desde otro sitio |
 
 ## Pendiente
-- PWA en iPhone y Android reales con HTTPS.
+- PWA y avisos en iPhone y Android reales con HTTPS.
 - Despliegue en Railway, proveedor de correo y destino externo de respaldos.
 - Importación supervisada del histórico, si se decide no empezar con un corte limpio.
 
@@ -75,6 +75,11 @@ Si no se conocen los intereses, el pago queda sin separar y el saldo no baja; se
 Solo existen en el espacio familiar y no se ligan con dinero. Una tarea se repite y cada fecha es un turno (`chore_turns`). Los turnos se generan al consultar, 14 días por adelantado, sin worker; `generated_until` y `next_position` recuerdan hasta dónde y a quién le sigue. Un turno sin persona es para quien pueda. Quien administra crea, edita y asigna; los demás marcan, toman turnos libres y piden cambios de los suyos, que solo cambian cuando la otra persona acepta.
 
 Cualquiera puede marcar un turno y el esfuerzo cuenta para quien lo hizo, no para quien le tocaba. El esfuerzo se copia al turno, así que editar la tarea no cambia lo pasado. Cambiar las fechas o las personas vuelve a repartir los turnos pendientes desde hoy, incluidos los que se habían cedido. Un turno atrasado deja de mostrarse cuando llega el siguiente de la misma tarea. Al salir alguien de la familia, sus turnos pendientes quedan para quien pueda. Orden de bloqueo: tarea y después turno.
+
+## Avisos
+Son notificaciones web (Web Push) cifradas para cada equipo; `webpush-go` hace el cifrado. Hay dos: un resumen diario con lo que vence hoy o mañana y los quehaceres propios, y el aviso inmediato cuando alguien pide un cambio de turno. Nunca llevan montos, porque se ven con el teléfono bloqueado. Los servicios de Google, Apple y Mozilla los entregan sin poder leerlos.
+
+El resumen lo envía el propio servidor con un tick cada 5 minutos, de 8:00 a 20:59 hora de Matamoros, así que no hace falta un programador aparte. `reminded_on` se marca antes de enviar para no repetir, y se libera si ningún equipo lo recibió. La dirección de cada equipo la da el navegador, por eso solo se aceptan servicios conocidos. Salir, cambiar la contraseña o activar la verificación en dos pasos quita los equipos; el que sigue en uso se vuelve a registrar al abrir la app.
 
 ## Revisión de saldos y exportación
 Revisar compara el saldo real con el del libro a una fecha. Una diferencia exige motivo y genera un movimiento `adjustment` contra patrimonio, así que no cuenta como gasto ni ingreso. Si el saldo cambió mientras se revisaba, se rechaza. El CSV incluye todas las versiones con su estado; las vigentes suman los saldos.

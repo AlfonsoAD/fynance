@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { install, installPrompt, isInstalled } from '@/lib/device';
+import { signOut } from '@/lib/push';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { Workspace } from '@/types';
 
@@ -37,6 +38,7 @@ const items = computed(() => [
         label: 'Descargar movimientos',
         note: 'Una copia para Excel o Google Sheets',
     },
+    { href: '/profile/notifications', label: 'Avisos', note: 'Lo que vence y lo que te toca, sin abrir la app' },
     { href: '/profile', label: 'Tu perfil y colores', note: 'Elige el color de Personal y Familia' },
 ]);
 </script>
@@ -63,6 +65,6 @@ const items = computed(() => [
                 <p class="pt-2"><strong>Android:</strong> en Chrome, abre el menú y toca Instalar app.</p>
             </template>
         </section>
-        <Link href="/logout" method="post" as="button" class="link mt-6">Salir</Link>
+        <button type="button" class="link mt-6" @click="signOut">Salir</button>
     </AppLayout>
 </template>

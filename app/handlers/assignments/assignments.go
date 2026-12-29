@@ -2,6 +2,7 @@
 package assignments
 
 import (
+	"context"
 	"uuid"
 
 	"go.laravel.com/validation"
@@ -10,6 +11,7 @@ import (
 
 	"app/handlers/turns"
 	"app/internal/chores"
+	"app/internal/reminders"
 )
 
 type assignmentForm struct {
@@ -33,7 +35,11 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return turns.Respond(r, w, chores.Assign(r, w.ID, id, me, member), "Turn updated.")
+	err = chores.Assign(r, w.ID, id, me, member)
+	if err == nil {
+		r.Background(func(ctx context.Context) error { return reminders.Asked(ctx, w.ID, id, member) })
+	}
+	return turns.Respond(r, w, err, "Turn updated.")
 }
 
 func Update(r *web.Request) *web.Response {

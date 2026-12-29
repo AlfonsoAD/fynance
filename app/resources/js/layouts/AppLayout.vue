@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { colorValue } from '@/lib/colors';
 import { useOnline } from '@/lib/device';
+import { syncDevice } from '@/lib/push';
 import type { SharedProps, Workspace } from '@/types';
 
 const props = defineProps<{
@@ -17,6 +18,9 @@ const props = defineProps<{
 const page = usePage<SharedProps>();
 const online = useOnline();
 const user = computed(() => page.props.user);
+onMounted(() => {
+    if (user.value) syncDevice(user.value.id).catch(() => undefined);
+});
 const active = computed(() => props.workspace?.kind ?? 'family');
 const personal = computed(() => page.props.workspaces?.find((w) => w.kind === 'personal'));
 const family = computed(() => page.props.workspaces?.find((w) => w.kind === 'family'));

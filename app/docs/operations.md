@@ -29,6 +29,7 @@ Son cuatro servicios del mismo repositorio, en un solo proyecto. Se configuran e
 | `app` | `DATABASE_URL` | `postgres://fynance_app:APP_DB_PASSWORD@postgres.railway.internal:5432/fynance?sslmode=disable` |
 | `migrate` | `DATABASE_URL` | la misma, con `fynance` y `POSTGRES_PASSWORD` |
 | `app`, `migrate` | `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `RESEND_API_KEY` | proveedor de correo. Con `log` no llegan los correos |
+| `app` | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | salida de `go run . push:keys`. Sin ellas no hay avisos; si se cambian, cada quien debe volver a activarlos |
 | `backup` | `PGHOST`, `PGUSER`, `PGDATABASE`, `PGPASSWORD` | `postgres.railway.internal`, `fynance`, `fynance` y `POSTGRES_PASSWORD` |
 | `backup` | `BACKUP_RECIPIENT` | llave pública `age1...` del paso 2 |
 | `backup` | `BACKUP_REMOTE` | `offsite:NOMBRE_DEL_BUCKET`, en un almacenamiento compatible con S3 **fuera de Railway** |

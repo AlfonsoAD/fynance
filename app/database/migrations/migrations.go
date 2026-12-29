@@ -21,4 +21,5 @@ var All = []db.Migration{
 	{Name: "2026_12_24_000012_create_debt_tables", Run: createDebtTables},
 	{Name: "2026_12_29_000013_create_chore_tables", Run: createChoreTables},
 	{Name: "2026_12_29_000014_create_two_factor_table", Run: createTwoFactorTable},
+	{Name: "2026_12_29_000015_create_notification_tables", Run: createNotificationTables},
 }
