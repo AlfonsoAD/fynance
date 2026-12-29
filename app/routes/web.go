@@ -10,10 +10,12 @@ import (
 
 	"app/handlers/accounts"
 	"app/handlers/agreements"
+	"app/handlers/assignments"
 	"app/handlers/bills"
 	"app/handlers/budgets"
 	"app/handlers/cards"
 	"app/handlers/categories"
+	"app/handlers/chores"
 	"app/handlers/contributions"
 	"app/handlers/debtpayments"
 	"app/handlers/debts"
@@ -30,6 +32,7 @@ import (
 	"app/handlers/reconciliations"
 	"app/handlers/reservations"
 	"app/handlers/sessions"
+	"app/handlers/turns"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -131,6 +134,18 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/w/{workspace}/agreement", agreements.Edit)
 		route.Put("/w/{workspace}/agreement", agreements.Update)
 		route.Delete("/w/{workspace}/agreement", agreements.Destroy)
+
+		route.Get("/w/{workspace}/chores", chores.Index)
+		route.Get("/w/{workspace}/chores/create", chores.Create)
+		route.Post("/w/{workspace}/chores", chores.Store)
+		route.Get("/w/{workspace}/chores/{chore}/edit", chores.Edit)
+		route.Put("/w/{workspace}/chores/{chore}", chores.Update)
+		route.Delete("/w/{workspace}/chores/{chore}", chores.Destroy)
+		route.Get("/w/{workspace}/turns/{turn}", turns.Show)
+		route.Put("/w/{workspace}/turns/{turn}", turns.Update)
+		route.Post("/w/{workspace}/turns/{turn}/assignment", assignments.Store)
+		route.Put("/w/{workspace}/turns/{turn}/assignment", assignments.Update)
+		route.Delete("/w/{workspace}/turns/{turn}/assignment", assignments.Destroy)
 
 		route.Get("/w/{workspace}/members", members.Index)
 		route.Delete("/w/{workspace}/members/{member}", members.Destroy)

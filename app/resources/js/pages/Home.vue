@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import DebtRow from '@/components/DebtRow.vue';
 import GoalRow from '@/components/GoalRow.vue';
 import MonthRuler from '@/components/MonthRuler.vue';
 import MovementRow from '@/components/MovementRow.vue';
+import TurnRow from '@/components/TurnRow.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { adviceText } from '@/lib/advice';
 import { dueNote, inCurrency } from '@/lib/bills';
@@ -17,6 +18,7 @@ import type {
     Account,
     Advice,
     Card,
+    ChoreSummary,
     ContributionStatus,
     Debt,
     Goal,
@@ -34,6 +36,7 @@ const props = defineProps<{
     available: string;
     members?: Member[];
     contribution?: ContributionStatus | null;
+    chores?: ChoreSummary;
     month: MonthSummary;
     recent: Movement[];
     cards: Card[];
@@ -67,6 +70,8 @@ const setAside = computed(() =>
         .filter((s) => compareMoney(s.amount, '0.00') > 0)
         .map((s) => `${formatMoney(s.amount)} ${s.use}`),
 );
+const todo = computed(() => [...(props.chores?.mine ?? []), ...(props.chores?.open ?? [])]);
+const choreError = computed(() => (usePage().props.errors as Record<string, string> | undefined)?.turn);
 const tips = computed(() => props.advice.map(adviceText));
 const total = computed(() => formatMoney(props.available).split('.'));
 </script>
@@ -122,6 +127,40 @@ const total = computed(() => formatMoney(props.available).split('.'));
             <p v-else class="mt-1 text-[30px] leading-tight font-extrabold md:text-[40px]">Aún no hay cuentas</p>
         </template>
 
+        <section v-if="chores && (chores.started || canManage)" class="pt-6">
+            <div class="section-title flex items-baseline justify-between">
+                <h2>Quehaceres de hoy</h2>
+                <Link
+                    v-if="chores.started"
+                    :href="`${base}/chores`"
+                    class="text-[17px] font-semibold underline underline-offset-4"
+                    >Ver todo</Link
+                >
+            </div>
+            <p v-if="choreError" role="alert" class="pt-3 font-semibold text-out">{{ choreError }}</p>
+            <Link v-if="chores.asked" :href="`${base}/chores`" class="row group">
+                <span class="font-semibold group-hover:underline"
+                    >Te piden {{ chores.asked === 1 ? 'un favor' : `${chores.asked} favores` }}</span
+                >
+                <span class="amount">Responder</span>
+            </Link>
+            <ul v-if="todo.length">
+                <TurnRow
+                    v-for="t in todo"
+                    :key="t.id"
+                    :turn="t"
+                    :base="base"
+                    :me="chores.me"
+                    :today="today"
+                    can-finish
+                    from-home
+                />
+            </ul>
+            <p v-else-if="chores.started && !chores.asked" class="pt-3">Hoy no te toca nada.</p>
+            <Link v-if="!chores.started" :href="`${base}/chores/create`" class="link mt-1.5"
+                >Repartir los quehaceres</Link
+            >
+        </section>
         <div v-if="!accounts.length" class="max-w-[560px] pt-5">
             <template v-if="canManage">
                 <p>Agrega dónde está {{ isFamily ? 'el dinero del hogar' : 'tu dinero' }} y cuánto hay hoy.</p>

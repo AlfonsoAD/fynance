@@ -1,33 +1,61 @@
 # Operación
 
-## Primer despliegue en Dokploy
-1. Crear una aplicación tipo Compose que apunte al repositorio, con ruta `app/compose.yaml`.
+## Primer despliegue en Railway
+Son cuatro servicios del mismo repositorio, en un solo proyecto. Se configuran en el panel: `railway.json` deja de leerse el 1 de enero de 2027.
+
+| Servicio | Directorio raíz | Volumen | Dominio público |
+|---|---|---|---|
+| `postgres` | `/app/deploy/postgres` | `/var/lib/postgresql` | no |
+| `migrate` | `/app` | no | no |
+| `app` | `/app` | no | sí, puerto 8000 |
+| `backup` | `/app/deploy/backup` | `/backups` | no |
+
+1. Activar la verificación en dos pasos en Railway y en GitHub.
 2. En una computadora de confianza, crear la llave de respaldos: `age-keygen -o fynance-backup.txt`. Guardar el archivo **fuera del servidor**, en dos lugares. Sin él no se puede restaurar nada.
-3. Capturar las variables en Dokploy, nunca en Git:
+3. Crear `postgres` con su volumen **antes del primer arranque**. El rol limitado de la app solo se crea con el volumen vacío.
+4. Crear los demás servicios con estas variables, nunca en Git. Sellar las contraseñas y llaves después de guardarlas aparte, porque una variable sellada no se puede volver a ver.
 
-| Variable | Valor |
-|---|---|
-| `APP_KEY` | salida de `go run . key:generate --show` |
-| `APP_URL` | dirección pública con `https://` |
-| `OWNER_DB_PASSWORD`, `APP_DB_PASSWORD` | dos contraseñas largas distintas, solo letras y números |
-| `TRUSTED_PROXIES` | red del proxy de Dokploy, por ejemplo `10.0.0.0/8` |
-| `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `RESEND_API_KEY` | proveedor de correo. Con `log` no llegan los correos |
-| `BACKUP_RECIPIENT` | llave pública `age1...` del paso 2 |
-| `BACKUP_REMOTE` | `offsite:NOMBRE_DEL_BUCKET`, en un almacenamiento compatible con S3 fuera del servidor |
-| `OFFSITE_PROVIDER`, `OFFSITE_ENDPOINT`, `OFFSITE_REGION`, `OFFSITE_ACCESS_KEY_ID`, `OFFSITE_SECRET_ACCESS_KEY` | datos de ese almacenamiento |
+| Servicio | Variable | Valor |
+|---|---|---|
+| `postgres` | `POSTGRES_USER`, `POSTGRES_DB` | `fynance` |
+| `postgres` | `POSTGRES_PASSWORD`, `APP_DB_PASSWORD` | dos contraseñas largas distintas, solo letras y números |
+| `app`, `migrate` | `APP_KEY` | salida de `go run . key:generate --show` |
+| `app`, `migrate` | `APP_URL` | dirección pública con `https://` |
+| `app`, `migrate` | `APP_NAME`, `APP_LOCALE`, `APP_FALLBACK_LOCALE` | `Fynance`, `es`, `en` |
+| `app`, `migrate` | `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | `database`, `database`, `sync` |
+| `app` | `SESSION_LIFETIME`, `SESSION_SECURE_COOKIE` | `120`, `true` |
+| `app` | `PORT` | `8000` |
+| `app` | `TRUSTED_PROXIES` | `*`: confía solo en el proxy que llama directo |
+| `app` | `DATABASE_URL` | `postgres://fynance_app:APP_DB_PASSWORD@postgres.railway.internal:5432/fynance?sslmode=disable` |
+| `migrate` | `DATABASE_URL` | la misma, con `fynance` y `POSTGRES_PASSWORD` |
+| `app`, `migrate` | `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `RESEND_API_KEY` | proveedor de correo. Con `log` no llegan los correos |
+| `backup` | `PGHOST`, `PGUSER`, `PGDATABASE`, `PGPASSWORD` | `postgres.railway.internal`, `fynance`, `fynance` y `POSTGRES_PASSWORD` |
+| `backup` | `BACKUP_RECIPIENT` | llave pública `age1...` del paso 2 |
+| `backup` | `BACKUP_REMOTE` | `offsite:NOMBRE_DEL_BUCKET`, en un almacenamiento compatible con S3 **fuera de Railway** |
+| `backup` | `RCLONE_CONFIG_OFFSITE_TYPE`, `RCLONE_S3_NO_CHECK_BUCKET` | `s3`, `true` |
+| `backup` | `RCLONE_CONFIG_OFFSITE_PROVIDER`, `..._ENDPOINT`, `..._REGION`, `..._ACCESS_KEY_ID`, `..._SECRET_ACCESS_KEY` | datos de ese almacenamiento, con el mismo prefijo |
 
-4. En Dokploy, asignar el dominio al servicio `app`, puerto 8000, con HTTPS. No publicar PostgreSQL.
-5. Crear a la primera persona: `docker compose run --rm migrate user:create`. Las demás entran por invitación.
+La contraseña del dueño **no** va en `app`: con ella, quien tome control de la app podría borrar el diario. `sslmode=disable` es correcto porque la red privada de Railway ya va cifrada con WireGuard. No activar el acceso público de `postgres`.
 
-Las migraciones corren solas antes de que arranque cada versión. Si una falla, la versión nueva no arranca.
+5. Ajustes de cada servicio:
+   - `migrate`: comando de inicio `/srv/fynance migrate --force`, reinicio `Never`.
+   - `app`: revisión de salud en `/ready`, dominio al puerto 8000.
+6. Crear a la primera persona: en `migrate`, agregar `NEW_USER_NAME` y `NEW_USER_EMAIL`, cambiar por una vez el comando a `/srv/fynance user:create` y desplegar. Después **regresar el comando y quitar esas dos variables**. La persona elige su contraseña en «Olvidé mi contraseña», así que el correo ya debe funcionar. Las demás entran por invitación.
+7. Comprobar tras el primer despliegue, porque la documentación de Railway no lo aclara:
+   - Que la cookie de sesión salga como `Secure` y los enlaces del correo empiecen con `https://`.
+   - Que `X-Forwarded-For` traiga la dirección de quien visita. Si no, los límites de intentos se comparten entre todos.
+
+Cada push despliega `migrate` y `app`. `/ready` responde 503 hasta que corren todas las migraciones, y mientras tanto sigue en línea la versión anterior. Si una migración falla, la versión nueva no entra.
+
+`compose.yaml` arma lo mismo en una computadora, para ensayar.
 
 ## Respaldos
-Se hace uno al arrancar y otro cada día. Se conservan 30 días. Manual: `docker compose exec backup backup.sh`. Revisar cada semana que el registro diga `backup ok`.
+Se hace uno al arrancar y otro cada día. Se conservan 30 días. Manual: abrir una consola con `railway ssh` en `backup` y correr `backup.sh`. Revisar cada semana que el registro diga `backup ok`.
 
-La copia externa aún no se ha probado con un proveedor real: tras configurarla, correr un respaldo manual y confirmar que el archivo llegó. Sin destino externo, perder el servidor es perder también los respaldos.
+La copia externa aún no se ha probado con un proveedor real: tras configurarla, correr un respaldo manual y confirmar que el archivo llegó. Sin destino externo, perder el proyecto de Railway es perder también los respaldos. Las copias de volumen de Railway ayudan ante un error, pero se borran junto con el volumen y no van cifradas con nuestra llave.
 
 ## Restaurar
-Siempre se restaura a una base nueva; la actual no se toca.
+Siempre se restaura a una base nueva; la actual no se toca. Los comandos son para el ensayo con `compose.yaml` en una computadora de confianza, con un respaldo descargado del almacenamiento externo: así la llave privada nunca llega al servidor.
 
 ```sh
 docker compose exec backup verify.sh
@@ -36,7 +64,7 @@ docker compose exec backup restore.sh /backups/ARCHIVO.dump.age /tmp/identity.tx
 docker compose exec backup rm /tmp/identity.txt
 ```
 
-`restore.sh` falla si algún movimiento no cuadra o si faltan los candados del diario. Comparar la línea `balances` con la de `verify.sh` del momento del respaldo. Para usar la base restaurada, cambiar su nombre en `DATABASE_URL` y volver a desplegar. Ensayarlo antes de invitar a la familia y luego cada mes.
+`restore.sh` falla si algún movimiento no cuadra o si faltan los candados del diario. Comparar la línea `balances` con la de `verify.sh` del momento del respaldo. En una emergencia real, correr los mismos programas en la consola de `backup`, cambiar el nombre de la base en `DATABASE_URL` de `app` y `migrate`, y en `PGDATABASE` de `backup`, y volver a desplegar. Si la llave privada tocó el servidor, crear otra. Ensayarlo antes de invitar a la familia y luego cada mes.
 
 ## Volver a una versión anterior
 Desplegar el commit anterior. Las migraciones solo agregan, así que la versión previa sigue funcionando. Si hubo daño en los datos, restaurar un respaldo.

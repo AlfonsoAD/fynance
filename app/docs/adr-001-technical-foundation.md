@@ -21,7 +21,7 @@ Laravel Go 0.5.0 (beta), CLI 0.5.5, Go 1.27.5, Node 26.13.0, Vue 3.5.48, @inerti
 
 ## Pendiente
 - PWA en iPhone y Android reales con HTTPS.
-- Despliegue en Dokploy, proveedor de correo y destino externo de respaldos.
+- Despliegue en Railway, proveedor de correo y destino externo de respaldos.
 - Importación supervisada del histórico, si se decide no empezar con un corte limpio.
 
 ## Desarrollo
@@ -66,6 +66,11 @@ El saldo de una deuda se deriva en su propia moneda: capital inicial menos el ca
 
 Si no se conocen los intereses, el pago queda sin separar y el saldo no baja; separarlos después crea reversas y reemplazos. Lo prestado funciona al revés, con una cuenta por cobrar. La cuota es un pago programado con `debt_id`: solo se paga y se edita desde la deuda, y se oculta cuando la deuda llega a cero. Orden de bloqueo: deuda, fecha programada, metas, cuentas. No se modelan intereses que se suman al capital, tablas de amortización ni disposiciones nuevas sobre la misma deuda.
 
+## Quehaceres
+Solo existen en el espacio familiar y no se ligan con dinero. Una tarea se repite y cada fecha es un turno (`chore_turns`). Los turnos se generan al consultar, 14 días por adelantado, sin worker; `generated_until` y `next_position` recuerdan hasta dónde y a quién le sigue. Un turno sin persona es para quien pueda. Quien administra crea, edita y asigna; los demás marcan, toman turnos libres y piden cambios de los suyos, que solo cambian cuando la otra persona acepta.
+
+Cualquiera puede marcar un turno y el esfuerzo cuenta para quien lo hizo, no para quien le tocaba. El esfuerzo se copia al turno, así que editar la tarea no cambia lo pasado. Cambiar las fechas o las personas vuelve a repartir los turnos pendientes desde hoy, incluidos los que se habían cedido. Un turno atrasado deja de mostrarse cuando llega el siguiente de la misma tarea. Al salir alguien de la familia, sus turnos pendientes quedan para quien pueda. Orden de bloqueo: tarea y después turno.
+
 ## Revisión de saldos y exportación
 Revisar compara el saldo real con el del libro a una fecha. Una diferencia exige motivo y genera un movimiento `adjustment` contra patrimonio, así que no cuenta como gasto ni ingreso. Si el saldo cambió mientras se revisaba, se rechaza. El CSV incluye todas las versiones con su estado; las vigentes suman los saldos.
 
@@ -74,3 +79,5 @@ El service worker guarda solo `/build/assets/` y `offline.html`. Las páginas ll
 
 ## Producción
 `compose.yaml` separa dos usuarios de base de datos: el dueño migra y respalda; la app solo lee y escribe filas, así que no puede vaciar el diario ni quitar sus candados. Los respaldos se cifran con una llave pública; la privada no vive en el servidor. No hay worker: el correo sale dentro de la petición y las cuotas y vencimientos se generan al consultar. Probado en local con datos sintéticos: arranque, CSP, cookie `Secure`, respaldo y restauración con la misma huella. Ver `operations.md`.
+
+El destino es Railway, que no usa Compose. Por eso PostgreSQL es una imagen propia con la versión 18 fijada (el esquema usa `uuidv7()`) y el rol limitado incluido, y las migraciones son un servicio aparte: el comando previo al despliegue compartiría la contraseña del dueño con la app. `/ready` se responde antes de revisar el dominio, porque Railway llama con uno suyo, y falla mientras falten migraciones. Ensayado en local con las mismas imágenes; aún no en Railway.
