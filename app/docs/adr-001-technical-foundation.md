@@ -42,6 +42,11 @@ Una devolución es `refund`: carga la cuenta y abona la categoría de gasto, as�
 ## Contraseñas
 La recuperación usa los enlaces del framework (un solo uso, 60 minutos) y se envía dentro de la petición para no requerir un worker. El framework solo trae Resend y SES; mientras `MAIL_MAILER=log`, el enlace se escribe en el registro, por lo que producción debe configurar un proveedor.
 
+## Verificación en dos pasos
+Es opcional para cada persona. Usa códigos TOTP (RFC 6238), escritos con la biblioteca de Go porque el framework no los trae; `rsc.io/qr` solo dibuja el QR en el servidor, así que la clave no pasa por terceros. Un código sirve una sola vez y se acepta un paso de 30 segundos de diferencia. La clave va cifrada con `APP_KEY` y los ocho códigos de respaldo se guardan como huella.
+
+La contraseña correcta solo deja en la sesión quién falta por confirmar, durante 10 minutos, y no da acceso a nada. Los intentos de código se limitan por persona, no por dirección. Activarla, desactivarla o crear códigos nuevos pide la contraseña, y activarla cierra las demás sesiones. «Mantener mi sesión» evita pedir el código en ese equipo. Cambiar la contraseña por correo no quita el segundo paso.
+
 ## Aportaciones
 El acuerdo se versiona: cambiarlo cierra el anterior y no toca las cuotas pasadas ni lo aportado. Las cuotas se generan al consultar, 35 días por adelantado, sin worker. Aportar publica dos movimientos en una sola transacción (sale del espacio personal, entra al fondo) y se aplica a la cuota más antigua; lo que sobra queda a favor. Quien administra puede registrar lo recibido, y eso nunca toca el espacio personal de nadie. El hogar no ve de qué cuenta salió el dinero. Una aportación solo se anula desde Aportaciones, para revertir ambos lados. Orden de bloqueo: acuerdo, integrantes, cuentas.
 

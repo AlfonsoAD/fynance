@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/internal/audit"
+	"app/internal/signin"
 	"app/mails"
 	"app/models"
 )
@@ -102,8 +103,8 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if !auth.CheckPassword(r, form.Current) {
-		return web.Invalid("current", lang.Get(r, "That isn't your current password."))
+	if err := signin.CurrentPassword(r, form.Current); err != nil {
+		return web.Fail(err)
 	}
 	if err := auth.UpdatePassword(r, form.Password); err != nil {
 		return web.Fail(err)

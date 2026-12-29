@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/internal/twofactor"
 	"app/internal/workspaces"
 	"app/models"
 )
@@ -29,7 +30,11 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Profile", inertia.Props{"workspace": w})
+	state, err := twofactor.Of(r, models.CurrentUser(r).ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("Profile", inertia.Props{"workspace": w, "twoFactor": state.Enabled})
 }
 
 func UpdateColors(r *web.Request) *web.Response {
