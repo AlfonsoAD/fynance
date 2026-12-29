@@ -16,6 +16,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/internal/readiness"
 	"app/internal/security"
 	"app/internal/workspaces"
 	"app/jobs"
@@ -39,6 +40,7 @@ func Options() laravel.Options {
 			if proxies := os.Getenv("TRUSTED_PROXIES"); proxies != "" {
 				m.Proxies = strings.Split(proxies, ",")
 			}
+			m.Global.Prepend(readiness.Check{})
 			m.Web.Append(security.Headers{Strict: cfg.App.Env == "production"})
 			m.Web.Append(auth.Session[models.User]{})
 

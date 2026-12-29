@@ -21,7 +21,7 @@ Laravel Go 0.5.0 (beta), CLI 0.5.5, Go 1.27.5, Node 26.13.0, Vue 3.5.48, @inerti
 
 ## Pendiente
 - PWA en iPhone y Android reales con HTTPS.
-- Despliegue en Dokploy, proveedor de correo y destino externo de respaldos.
+- Despliegue en Railway, proveedor de correo y destino externo de respaldos.
 - Importación supervisada del histórico, si se decide no empezar con un corte limpio.
 
 ## Desarrollo
@@ -79,3 +79,5 @@ El service worker guarda solo `/build/assets/` y `offline.html`. Las páginas ll
 
 ## Producción
 `compose.yaml` separa dos usuarios de base de datos: el dueño migra y respalda; la app solo lee y escribe filas, así que no puede vaciar el diario ni quitar sus candados. Los respaldos se cifran con una llave pública; la privada no vive en el servidor. No hay worker: el correo sale dentro de la petición y las cuotas y vencimientos se generan al consultar. Probado en local con datos sintéticos: arranque, CSP, cookie `Secure`, respaldo y restauración con la misma huella. Ver `operations.md`.
+
+El destino es Railway, que no usa Compose. Por eso PostgreSQL es una imagen propia con la versión 18 fijada (el esquema usa `uuidv7()`) y el rol limitado incluido, y las migraciones son un servicio aparte: el comando previo al despliegue compartiría la contraseña del dueño con la app. `/ready` se responde antes de revisar el dominio, porque Railway llama con uno suyo, y falla mientras falten migraciones. Ensayado en local con las mismas imágenes; aún no en Railway.
