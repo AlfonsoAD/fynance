@@ -59,7 +59,9 @@ test('shows a notification that arrives with the app closed', async ({ page, hom
     });
     await cdp.send('ServiceWorker.enable');
     const registrationId = await registered;
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    // A message sent while the worker is still activating can get lost. Real devices subscribe after that.
+    const workerState = () => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state);
+    await expect.poll(workerState).toBe('activated');
     await cdp.send('ServiceWorker.deliverPushMessage', {
         origin,
         registrationId,
