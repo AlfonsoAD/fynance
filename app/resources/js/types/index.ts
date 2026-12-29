@@ -215,6 +215,19 @@ export interface DebtPayment {
     author_id: number;
 }
 
+export interface Advice {
+    kind: 'short' | 'over' | 'unpaid' | 'committed' | 'pace' | 'unusual';
+    category: string;
+    amount: string;
+    base: string;
+    left: string;
+    per_day: string | null;
+    percent: number;
+    elapsed: number;
+    days: number;
+    dollars: boolean;
+}
+
 export type MovementType = 'expense' | 'income' | 'transfer' | 'refund';
 
 export interface MonthSummary {

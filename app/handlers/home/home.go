@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/internal/accounts"
+	"app/internal/advice"
 	"app/internal/bills"
 	"app/internal/budgets"
 	"app/internal/calendar"
@@ -80,8 +81,16 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	free := accounts.Available(list).Sub(reserved).Sub(forCards)
+	tips := []advice.Advice{}
+	if len(list) > 0 {
+		if tips, err = advice.For(r, w.ID, advice.Situation{Free: free, Cards: cardList, Due: due, Budget: budget}); err != nil {
+			return web.Fail(err)
+		}
+	}
 	props := inertia.Props{
-		"goals": open, "debts": debtList, "reserved": reserved, "reservedForCards": forCards, "free": accounts.Available(list).Sub(reserved).Sub(forCards),
+		"advice": tips,
+		"goals":  open, "debts": debtList, "reserved": reserved, "reservedForCards": forCards, "free": free,
 		"workspace": w, "accounts": list, "available": accounts.Available(list),
 		"month": month, "budget": map[string]any{"planned": budget.Planned, "remaining": budget.Remaining, "month": budget.Month}, "recent": recent, "cards": cardList, "due": due[:min(len(due), 1)], "today": calendar.Today(r),
 	}

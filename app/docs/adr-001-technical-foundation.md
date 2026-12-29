@@ -51,6 +51,11 @@ Un pago programado es un recordatorio: no mueve dinero hasta que alguien lo paga
 ## Detalle del presupuesto
 Un detalle (`concepts`) es una parte de una categoría, como una suscripción, y conserva su identidad al renombrarlo. El límite de una categoría detallada es la suma de sus renglones. Un gasto sin detalle cuenta en la categoría y aparece como «Sin detalle».
 
+## Recomendaciones
+Son reglas fijas, sin IA, que se calculan al abrir Inicio; no se guardan. Se muestran hasta tres, de la más urgente a la menos: pagos que no se cubren, límites superados, pagos que no caben en su límite, dinero comprometido, ritmo y gasto fuera de lo normal. Lo comprometido suma pagos programados y tarjetas a 15 días; los pagos en dólares no se suman, porque no se conoce su costo en pesos, y se avisa.
+
+El ritmo y el promedio no cuentan pagos programados, intereses de deudas ni compras de una meta, porque ya estaban previstos. El promedio solo aplica a categorías sin límite y con gasto en cada uno de los tres meses anteriores. Al registrar un gasto se avisa si supera el límite, pero nunca se impide guardarlo. En Familia solo se usan datos del hogar.
+
 ## Metas
 Apartar no mueve dinero ni toca el diario: `goal_entries` anota cuánto de cada cuenta está comprometido, y los saldos se derivan en vistas. En una meta familiar cada quien aparta desde sus cuentas; el hogar ve quién y cuánto, no la cuenta. Al salir alguien de la familia, lo suyo deja de contar. Cerrar una meta libera lo que quede.
 

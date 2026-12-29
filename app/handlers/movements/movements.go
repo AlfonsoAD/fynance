@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/internal/accounts"
+	"app/internal/budgets"
 	"app/internal/calendar"
 	"app/internal/goals"
 	"app/internal/movements"
@@ -188,9 +189,33 @@ func renderForm(r *web.Request, w workspaces.Workspace, kind string, original *m
 	if err != nil {
 		return web.Fail(err)
 	}
+	left := map[string]numeric.Decimal{}
+	if kind == movements.Expense {
+		if left, err = budgetLeft(r, w.ID, original); err != nil {
+			return web.Fail(err)
+		}
+	}
 	return inertia.Render("Movements/Form", inertia.Props{
-		"workspace": w, "type": kind, "options": options, "original": original, "today": calendar.Today(r), "requestKey": uuid.New(),
+		"budgetLeft": left,
+		"workspace":  w, "type": kind, "options": options, "original": original, "today": calendar.Today(r), "requestKey": uuid.New(),
 	})
+}
+
+// budgetLeft is what each limit of this month has left, without counting the expense being corrected.
+func budgetLeft(r *web.Request, workspace uuid.UUID, original *movements.Movement) (map[string]numeric.Decimal, error) {
+	today := calendar.Today(r)
+	budget, err := budgets.Find(r, workspace, today)
+	left := map[string]numeric.Decimal{}
+	for _, l := range budget.Lines {
+		if l.Remaining == nil {
+			continue
+		}
+		left[l.ID.String()] = *l.Remaining
+		if original != nil && original.DebitID == l.ID && calendar.MonthOf(original.OccurredOn) == calendar.MonthOf(today) {
+			left[l.ID.String()] = l.Remaining.Add(original.Amount)
+		}
+	}
+	return left, err
 }
 
 func target(r *web.Request) (workspaces.Workspace, movements.Movement, error) {
