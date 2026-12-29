@@ -66,6 +66,11 @@ El saldo de una deuda se deriva en su propia moneda: capital inicial menos el ca
 
 Si no se conocen los intereses, el pago queda sin separar y el saldo no baja; separarlos después crea reversas y reemplazos. Lo prestado funciona al revés, con una cuenta por cobrar. La cuota es un pago programado con `debt_id`: solo se paga y se edita desde la deuda, y se oculta cuando la deuda llega a cero. Orden de bloqueo: deuda, fecha programada, metas, cuentas. No se modelan intereses que se suman al capital, tablas de amortización ni disposiciones nuevas sobre la misma deuda.
 
+## Quehaceres
+Solo existen en el espacio familiar y no se ligan con dinero. Una tarea se repite y cada fecha es un turno (`chore_turns`). Los turnos se generan al consultar, 14 días por adelantado, sin worker; `generated_until` y `next_position` recuerdan hasta dónde y a quién le sigue. Un turno sin persona es para quien pueda. Quien administra crea, edita y asigna; los demás marcan, toman turnos libres y piden cambios de los suyos, que solo cambian cuando la otra persona acepta.
+
+Cualquiera puede marcar un turno y el esfuerzo cuenta para quien lo hizo, no para quien le tocaba. El esfuerzo se copia al turno, así que editar la tarea no cambia lo pasado. Cambiar las fechas o las personas vuelve a repartir los turnos pendientes desde hoy, incluidos los que se habían cedido. Un turno atrasado deja de mostrarse cuando llega el siguiente de la misma tarea. Al salir alguien de la familia, sus turnos pendientes quedan para quien pueda. Orden de bloqueo: tarea y después turno.
+
 ## Revisión de saldos y exportación
 Revisar compara el saldo real con el del libro a una fecha. Una diferencia exige motivo y genera un movimiento `adjustment` contra patrimonio, así que no cuenta como gasto ni ingreso. Si el saldo cambió mientras se revisaba, se rechaza. El CSV incluye todas las versiones con su estado; las vigentes suman los saldos.
 

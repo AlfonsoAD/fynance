@@ -148,5 +148,17 @@
     "export.debt_payment": "Pago de deuda",
     "export.debt_collection": "Cobro de préstamo",
     "export.interest_paid": "Intereses pagados",
-    "export.interest_earned": "Intereses ganados"
+    "export.interest_earned": "Intereses ganados",
+    "Chore saved.": "Listo, se guardó.",
+    "Chore removed.": "Listo, se quitó.",
+    "Chore done.": "Listo, quedó hecha.",
+    "Turn skipped.": "Listo, esta vez no se hace.",
+    "The turn is pending again.": "Quedó pendiente otra vez.",
+    "Turn updated.": "Listo, se actualizó el turno.",
+    "It's your turn now.": "Listo, ahora te toca a ti.",
+    "Choose at least one day.": "Elige al menos un día.",
+    "Choose who does it. Taking turns needs at least two people.": "Elige quién la hace. Para turnarse se necesitan al menos dos personas.",
+    "Someone already did or skipped it.": "Alguien ya la hizo o la omitió.",
+    "They no longer need you to take it.": "Ya no hace falta que tomes este turno.",
+    "Choose someone else from the household.": "Elige a otra persona del hogar."
 }
