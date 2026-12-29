@@ -19,7 +19,7 @@ Son cuatro servicios del mismo repositorio, en un solo proyecto. Se configuran e
 |---|---|---|
 | `postgres` | `POSTGRES_USER`, `POSTGRES_DB` | `fynance` |
 | `postgres` | `POSTGRES_PASSWORD`, `APP_DB_PASSWORD` | dos contraseñas largas distintas, solo letras y números |
-| `app`, `migrate` | `APP_KEY` | salida de `go run . key:generate --show` |
+| `app`, `migrate` | `APP_KEY` | salida de `go run . key:generate --show`. Guardar una copia junto a la llave de respaldos: sin ella dejan de servir los códigos de verificación |
 | `app`, `migrate` | `APP_URL` | dirección pública con `https://` |
 | `app`, `migrate` | `APP_NAME`, `APP_LOCALE`, `APP_FALLBACK_LOCALE` | `Fynance`, `es`, `en` |
 | `app`, `migrate` | `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | `database`, `database`, `sync` |
@@ -48,6 +48,11 @@ La contraseña del dueño **no** va en `app`: con ella, quien tome control de la
 Cada push despliega `migrate` y `app`. `/ready` responde 503 hasta que corren todas las migraciones, y mientras tanto sigue en línea la versión anterior. Si una migración falla, la versión nueva no entra.
 
 `compose.yaml` arma lo mismo en una computadora, para ensayar.
+
+## Alguien perdió su teléfono
+Con un código de respaldo puede entrar y, desde su perfil, desactivar la verificación y volver a activarla con otro teléfono. Si tampoco tiene códigos, **confirmar en persona o por llamada que es quien dice ser** y, en `migrate`, cambiar por una vez el comando a `/srv/fynance user:remove-two-factor SU_CORREO`, desplegar y regresar el comando. Queda registrado en `audit_events`.
+
+Si se restaura un respaldo con otra `APP_KEY`, quien tenga la verificación activa necesitará lo mismo.
 
 ## Respaldos
 Se hace uno al arrancar y otro cada día. Se conservan 30 días. Manual: abrir una consola con `railway ssh` en `backup` y correr `backup.sh`. Revisar cada semana que el registro diga `backup ok`.

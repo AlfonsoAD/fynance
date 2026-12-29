@@ -11,10 +11,12 @@ import (
 	"app/handlers/accounts"
 	"app/handlers/agreements"
 	"app/handlers/assignments"
+	"app/handlers/authenticators"
 	"app/handlers/bills"
 	"app/handlers/budgets"
 	"app/handlers/cards"
 	"app/handlers/categories"
+	"app/handlers/challenges"
 	"app/handlers/chores"
 	"app/handlers/contributions"
 	"app/handlers/debtpayments"
@@ -30,6 +32,7 @@ import (
 	"app/handlers/passwords"
 	"app/handlers/profile"
 	"app/handlers/reconciliations"
+	"app/handlers/recoverycodes"
 	"app/handlers/reservations"
 	"app/handlers/sessions"
 	"app/handlers/turns"
@@ -39,6 +42,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store)
+		route.Get("/two-factor", challenges.Create)
+		route.Post("/two-factor", challenges.Store)
 		route.Get("/forgot-password", passwords.Forgot)
 		route.Post("/forgot-password", passwords.SendLink)
 		route.Get("/reset-password/{token}", passwords.Edit).Name("password.reset")
@@ -55,6 +60,11 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/profile", profile.Show)
 		route.Put("/profile/colors", profile.UpdateColors)
 		route.Put("/profile/password", passwords.Update)
+		route.Get("/profile/two-factor", authenticators.Show)
+		route.Post("/profile/two-factor", authenticators.Store)
+		route.Put("/profile/two-factor", authenticators.Update)
+		route.Delete("/profile/two-factor", authenticators.Destroy)
+		route.Post("/profile/recovery-codes", recoverycodes.Store)
 		route.Get("/household/create", households.Create)
 		route.Post("/household", households.Store)
 

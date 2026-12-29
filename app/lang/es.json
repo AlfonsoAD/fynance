@@ -160,5 +160,10 @@
     "Choose who does it. Taking turns needs at least two people.": "Elige quién la hace. Para turnarse se necesitan al menos dos personas.",
     "Someone already did or skipped it.": "Alguien ya la hizo o la omitió.",
     "They no longer need you to take it.": "Ya no hace falta que tomes este turno.",
-    "Choose someone else from the household.": "Elige a otra persona del hogar."
+    "Choose someone else from the household.": "Elige a otra persona del hogar.",
+    "That took too long. Log in again.": "Pasó mucho tiempo. Entra otra vez.",
+    "That code isn't right. Use the newest one.": "Ese código no es correcto. Usa el más reciente.",
+    "That recovery code no longer works. Check how many you have left in your profile.": "Ese código de respaldo ya no sirve. Revisa en tu perfil cuántos te quedan.",
+    "Two-step verification is off.": "Se desactivó la verificación en dos pasos.",
+    "code": "código"
 }

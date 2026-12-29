@@ -3,10 +3,12 @@ package sessions
 import (
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
-	"go.laravel.com/rate"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+
+	"app/internal/signin"
+	"app/internal/twofactor"
 )
 
 type credentials struct {
@@ -31,13 +33,19 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := auth.AttemptThrottled(r, form.Email, form.Password, form.Remember, rate.PerMinute(5)); err != nil {
+	user, err := signin.Password(r, form.Email, form.Password)
+	if err != nil {
 		return web.Fail(err)
 	}
-	if token, ok := r.Session().Pull[string]("invitation_token"); ok {
-		return web.Redirect("/invitations/" + token)
+	state, err := twofactor.Of(r, user.ID)
+	if err != nil {
+		return web.Fail(err)
 	}
-	return auth.RedirectIntendedRoute("home")
+	if state.Enabled {
+		signin.Hold(r, user, form.Remember)
+		return web.Redirect("/two-factor")
+	}
+	return signin.Complete(r, user, form.Remember)
 }
 
 func Destroy(r *web.Request) *web.Response {
