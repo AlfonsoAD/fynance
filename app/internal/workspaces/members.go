@@ -33,7 +33,7 @@ type Invitation struct {
 
 func Members(ctx context.Context, workspace uuid.UUID) ([]Member, error) {
 	return db.Select[Member](ctx, `select m.id, m.user_id, u.name, m.role from workspace_members m
-		join users u on u.id = m.user_id where m.workspace_id = ? and m.revoked_at is null order by m.joined_at`, workspace)
+		join users u on u.id = m.user_id where m.workspace_id = ? and m.revoked_at is null order by m.joined_at, m.id`, workspace)
 }
 
 func MemberOf(ctx context.Context, workspace uuid.UUID, userID int64) (Member, error) {
