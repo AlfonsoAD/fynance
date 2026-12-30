@@ -29,12 +29,12 @@ const (
 
 // Password returns the person without signing them in, so a second step can come first.
 func Password(r *web.Request, email, password string) (*models.User, error) {
-	key := "login:" + email + "|" + r.IPNetwork()
+	key := "login:" + email + "|" + Network(r)
 	if err := Throttle(r, key, "email", rate.PerMinute(5)); err != nil {
 		return nil, err
 	}
 	// A success doesn't clear this one, or one known password would allow endless guesses on other accounts.
-	if err := Throttle(r, "login-network:"+r.IPNetwork(), "email", rate.PerMinute(60)); err != nil {
+	if err := Throttle(r, "login-network:"+Network(r), "email", rate.PerMinute(60)); err != nil {
 		return nil, err
 	}
 	user, err := auth.Validate[models.User](r, email, password)

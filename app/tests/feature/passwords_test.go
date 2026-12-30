@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/mailtest"
 
 	"app/mails"
@@ -61,4 +62,19 @@ func TestOneAddressCannotTryManyAccounts(t *testing.T) {
 		guest.Post("/forgot-password", url.Values{"email": {fmt.Sprintf("p%d@example.test", i)}}).AssertValid()
 	}
 	guest.Post("/forgot-password", url.Values{"email": {"p6@example.test"}}).AssertInvalid("email")
+}
+
+func TestLimitsFollowTheVisitorBehindAChangingProxy(t *testing.T) {
+	t.Setenv("VISITOR_IP_HEADER", "X-Real-IP")
+	client := tests.New(t).Freeze()
+	alice := register(t, client, "Alice")
+	from := func(visitor, proxy string) *laraveltest.Client {
+		return client.NewBrowser().WithIP(proxy).WithHeader("X-Real-IP", visitor)
+	}
+	wrong := url.Values{"email": {alice.Email}, "password": {"wrong"}}
+	for i := range 5 {
+		from("203.0.113.7", fmt.Sprintf("198.51.100.%d", i+1)).Post("/login", wrong).AssertInvalid("email")
+	}
+	from("203.0.113.7", "198.51.100.9").Post("/login", login(alice)).AssertInvalid("email")
+	from("203.0.113.8", "198.51.100.1").Post("/login", login(alice)).AssertValid()
 }
