@@ -45,6 +45,15 @@ type Budget struct {
 	Unplanned numeric.Decimal `json:"unplanned"`
 }
 
+// SpentPercent is nil when there is nothing to compare with.
+func (b Budget) SpentPercent() *numeric.Decimal {
+	if b.Limit.Sign() <= 0 {
+		return nil
+	}
+	percent := b.Spent.Mul(numeric.FromInt(100)).Div(b.Limit, 2)
+	return &percent
+}
+
 type Item struct {
 	CategoryID uuid.UUID
 	Limit      numeric.Decimal // ignored when there are details: they add up to it

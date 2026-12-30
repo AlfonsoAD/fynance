@@ -135,41 +135,23 @@ func Months(ctx context.Context, workspace uuid.UUID) ([]string, error) {
 }
 
 type MonthSummary struct {
-	In        numeric.Decimal `json:"in"`
-	Out       numeric.Decimal `json:"out"`
-	Debts     numeric.Decimal `json:"debts"` // principal paid, which isn't spending
-	SpentDays []int64         `json:"spent_days"`
+	In    numeric.Decimal `json:"in"`
+	Out   numeric.Decimal `json:"out"`
+	Debts numeric.Decimal `json:"debts"` // principal paid, which isn't spending
 }
 
 func Month(ctx context.Context, workspace uuid.UUID) (MonthSummary, error) {
 	today := calendar.Today(ctx)
 	first := date.Date{Year: today.Year, Month: today.Month, Day: 1}
-	type day struct {
-		Day   int64
-		In    numeric.Decimal
-		Out   numeric.Decimal
-		Debts numeric.Decimal
-	}
-	days, err := db.Select[day](ctx, `
-		select extract(day from t.occurred_on)::bigint as day,
-			coalesce(sum(e.credit - e.debit) filter (where a.kind = 'income'), 0)::numeric(20,2) as "in",
+	return db.SelectOne[MonthSummary](ctx, `
+		select coalesce(sum(e.credit - e.debit) filter (where a.kind = 'income'), 0)::numeric(20,2) as "in",
 			coalesce(sum(e.debit - e.credit) filter (where a.kind = 'expense'), 0)::numeric(20,2) as out,
 			coalesce(sum(e.debit - e.credit) filter (where a.subtype = 'debt' and coalesce(o.kind, t.kind) = 'debt_payment'), 0)::numeric(20,2) as debts
 		from transactions t
 		left join transactions o on o.workspace_id = t.workspace_id and o.id = t.reversal_of_id
 		join transaction_entries e on e.workspace_id = t.workspace_id and e.transaction_id = t.id
 		join accounts a on a.workspace_id = e.workspace_id and a.id = e.account_id
-		where t.workspace_id = ? and t.status = 'posted' and t.occurred_on >= ? and t.occurred_on <= ?
-		group by t.occurred_on order by t.occurred_on`, workspace, first, today)
-	summary := MonthSummary{In: numeric.MustParse("0.00"), Out: numeric.MustParse("0.00"), Debts: numeric.MustParse("0.00"), SpentDays: []int64{}}
-	for _, d := range days {
-		summary.In, summary.Out = summary.In.Add(d.In), summary.Out.Add(d.Out)
-		summary.Debts = summary.Debts.Add(d.Debts)
-		if d.Out.Sign() > 0 {
-			summary.SpentDays = append(summary.SpentDays, d.Day)
-		}
-	}
-	return summary, err
+		where t.workspace_id = ? and t.status = 'posted' and t.occurred_on >= ? and t.occurred_on <= ?`, workspace, first, today)
 }
 
 type Option struct {

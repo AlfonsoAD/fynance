@@ -111,7 +111,7 @@ func TestPersonalWorkspaceIsPrivateFromTheFamily(t *testing.T) {
 	private := space(t, client, bob, "personal")
 
 	as := client.ActingAs(&alice)
-	for _, page := range []string{"", "/more", "/accounts", "/categories", "/members"} {
+	for _, page := range []string{"", "/plan", "/more", "/accounts", "/categories", "/members"} {
 		as.Get(private + page).AssertNotFound()
 	}
 	as.Post(private+"/accounts", account("X", "bank", "1")).AssertNotFound()

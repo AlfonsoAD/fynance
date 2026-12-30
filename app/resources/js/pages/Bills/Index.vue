@@ -34,7 +34,7 @@ const hasDollars = computed(() => props.open.some((o) => o.currency === 'USD'));
 </script>
 
 <template>
-    <AppLayout title="Próximos pagos" :workspace="workspace" section="home" :back="base">
+    <AppLayout title="Próximos pagos" :workspace="workspace" section="plan" :back="`${base}/plan`">
         <template #hero>
             <div v-if="open.length" class="mt-4">
                 <p class="font-semibold">Por pagar en los próximos 30 días</p>

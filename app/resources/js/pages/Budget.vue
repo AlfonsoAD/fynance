@@ -178,7 +178,7 @@ function save() {
 </script>
 
 <template>
-    <AppLayout title="Presupuesto" :workspace="workspace" section="home" :back="base" :focused="editing">
+    <AppLayout title="Presupuesto" :workspace="workspace" section="plan" :back="`${base}/plan`" :focused="editing">
         <template #hero>
             <nav aria-label="Mes" class="mt-1 flex flex-wrap items-center gap-x-6 font-semibold">
                 <Link :href="`${base}/budget?month=${previousMonth}`" class="link">{{ monthName(previousMonth) }}</Link>
@@ -301,7 +301,7 @@ function save() {
                 </li>
             </ul>
             <div
-                class="fixed inset-x-0 bottom-0 z-10 bg-white px-5 pt-3 pb-[max(14px,env(safe-area-inset-bottom))] md:static md:px-0 md:pt-6"
+                class="fixed inset-x-0 bottom-0 z-10 bg-paper px-5 pt-3 pb-[max(14px,env(safe-area-inset-bottom))] md:static md:px-0 md:pt-6"
             >
                 <p v-if="error" role="alert" class="mb-2.5 font-semibold text-out">{{ error }}</p>
                 <button class="btn-primary" :disabled="form.processing">

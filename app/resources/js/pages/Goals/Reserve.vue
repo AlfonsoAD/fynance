@@ -51,7 +51,7 @@ function submit() {
     <AppLayout
         :title="releasing ? 'Sacar de la meta' : 'Apartar dinero'"
         :workspace="workspace"
-        section="home"
+        section="plan"
         :back="url"
         focused
     >

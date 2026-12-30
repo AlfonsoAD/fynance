@@ -14,6 +14,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/internal/audit"
+	"app/internal/push"
+	"app/internal/signin"
 	"app/mails"
 	"app/models"
 )
@@ -90,6 +92,9 @@ func Reset(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if err := push.ForgetAll(r, user.ID); err != nil {
+		return web.Fail(err)
+	}
 	if err := audit.Record(r, audit.Event{Actor: user.ID, Action: "password.reset"}); err != nil {
 		return web.Fail(err)
 	}
@@ -102,10 +107,13 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if !auth.CheckPassword(r, form.Current) {
-		return web.Invalid("current", lang.Get(r, "That isn't your current password."))
+	if err := signin.CurrentPassword(r, form.Current); err != nil {
+		return web.Fail(err)
 	}
 	if err := auth.UpdatePassword(r, form.Password); err != nil {
+		return web.Fail(err)
+	}
+	if err := push.ForgetAll(r, models.CurrentUser(r).ID); err != nil {
 		return web.Fail(err)
 	}
 	if err := audit.Record(r, audit.Event{Actor: models.CurrentUser(r).ID, Action: "password.change"}); err != nil {

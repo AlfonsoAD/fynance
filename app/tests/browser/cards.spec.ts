@@ -1,6 +1,7 @@
 import { amount, button, day, expect, fits, inGroup, link, missing, see, test } from './support';
 
 test('follows a statement until it is covered', async ({ page, home }) => {
+    await link(page, 'Plan').click();
     await page.getByRole('link', { name: /Tarjeta BBVA.*Debes/ }).click();
     await page.waitForURL('**/cards/*');
     const card = page.url();
@@ -24,12 +25,15 @@ test('follows a statement until it is covered', async ({ page, home }) => {
     await amount(page).fill('500');
     await button(page, 'Mover dinero').click();
     await page.waitForURL(home);
+    await page.goto(`${home}/plan`);
     await see(page, 'Paga $1,300.00');
 
     await page.goto(card);
     await see(page, '$1,300', '$1,800.50');
     await link(page, 'Pagar tarjeta').click();
     await button(page, 'Mover dinero').click();
+    await page.waitForURL(home);
+    await page.goto(`${home}/plan`);
     await see(page, 'Nada por pagar de este corte');
     await page.goto(card);
     await see(page, 'No queda nada por pagar');

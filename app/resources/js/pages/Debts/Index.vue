@@ -26,7 +26,7 @@ const main = computed(() => (totals.value[0] ? formatMoney(totals.value[0].amoun
 </script>
 
 <template>
-    <AppLayout title="Deudas y préstamos" :workspace="workspace" section="home" :back="base">
+    <AppLayout title="Deudas y préstamos" :workspace="workspace" section="plan" :back="`${base}/plan`">
         <template #hero>
             <div v-if="totals.length" class="mt-4">
                 <p class="font-semibold">{{ isFamily ? 'El hogar debe' : 'Debes' }}</p>

@@ -39,27 +39,28 @@ const preset = new URLSearchParams(window.location.search);
 
 const base = `/w/${props.workspace.id}`;
 const back = props.original ? `${base}/movements/${props.original.id}` : base;
+const saveHere = `Guardar en ${props.workspace.kind === 'family' ? 'Familia' : 'Personal'}`;
 const texts = {
     expense: {
         title: props.workspace.kind === 'family' ? 'Gasto del hogar' : 'Gasto personal',
         amount: '¿Cuánto pagaste?',
         account: '¿Con qué pagaste?',
         category: '¿En qué?',
-        save: 'Guardar gasto',
+        save: saveHere,
     },
     income: {
         title: 'Ingreso',
         amount: '¿Cuánto recibiste?',
         account: '¿Dónde lo recibiste?',
         category: '¿De dónde vino?',
-        save: 'Guardar ingreso',
+        save: saveHere,
     },
     refund: {
         title: 'Devolución',
         amount: '¿Cuánto te devolvieron?',
         account: '¿A dónde volvió el dinero?',
         category: '¿De qué compra?',
-        save: 'Guardar devolución',
+        save: saveHere,
     },
     transfer: {
         title: 'Mover dinero',
@@ -183,6 +184,7 @@ function submit() {
     >
         <template #hero>
             <AmountField
+                v-if="options.accounts.length"
                 ref="amountField"
                 v-model="amount"
                 form="movement"
@@ -191,7 +193,14 @@ function submit() {
             />
         </template>
 
-        <form id="movement" class="columns" @submit.prevent="submit">
+        <div v-if="!options.accounts.length" class="max-w-[560px] pt-6">
+            <template v-if="workspace.role !== 'member'">
+                <p>Primero agrega dónde está el dinero.</p>
+                <Link :href="`${base}/accounts`" class="btn-primary mt-5">Agregar una cuenta</Link>
+            </template>
+            <p v-else>Quien administra el hogar todavía no agrega una cuenta.</p>
+        </div>
+        <form v-else id="movement" class="columns" @submit.prevent="submit">
             <div>
                 <div v-if="type !== 'transfer'" class="mt-6">
                     <ChoiceGroup

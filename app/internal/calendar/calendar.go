@@ -28,3 +28,8 @@ func MonthOf(d date.Date) date.Date {
 func ParseMonth(s string) (date.Date, error) {
 	return date.Parse(s + "-01")
 }
+
+// Hour is the local hour of the day, from 0 to 23.
+func Hour(ctx context.Context) int {
+	return date.Now(ctx).In(location).Hour()
+}

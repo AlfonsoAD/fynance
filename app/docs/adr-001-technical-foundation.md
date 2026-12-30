@@ -20,8 +20,8 @@ Laravel Go 0.5.0 (beta), CLI 0.5.5, Go 1.27.5, Node 26.13.0, Vue 3.5.48, @inerti
 | Entrar y salir | `TestSessionLifecycle`; en navegador, también reinicio del servidor y rechazo (403) de un envío desde otro sitio |
 
 ## Pendiente
-- PWA en iPhone y Android reales con HTTPS.
-- Despliegue en Dokploy, proveedor de correo y destino externo de respaldos.
+- PWA y avisos en iPhone y Android reales con HTTPS.
+- Despliegue en Railway, proveedor de correo y destino externo de respaldos.
 - Importación supervisada del histórico, si se decide no empezar con un corte limpio.
 
 ## Desarrollo
@@ -41,6 +41,11 @@ Una devolución es `refund`: carga la cuenta y abona la categoría de gasto, as�
 
 ## Contraseñas
 La recuperación usa los enlaces del framework (un solo uso, 60 minutos) y se envía dentro de la petición para no requerir un worker. El framework solo trae Resend y SES; mientras `MAIL_MAILER=log`, el enlace se escribe en el registro, por lo que producción debe configurar un proveedor.
+
+## Verificación en dos pasos
+Es opcional para cada persona. Usa códigos TOTP (RFC 6238), escritos con la biblioteca de Go porque el framework no los trae; `rsc.io/qr` solo dibuja el QR en el servidor, así que la clave no pasa por terceros. Un código sirve una sola vez y se acepta un paso de 30 segundos de diferencia. La clave va cifrada con `APP_KEY` y los ocho códigos de respaldo se guardan como huella.
+
+La contraseña correcta solo deja en la sesión quién falta por confirmar, durante 10 minutos, y no da acceso a nada. Los intentos de código se limitan por persona, no por dirección. Activarla, desactivarla o crear códigos nuevos pide la contraseña, y activarla cierra las demás sesiones. «Mantener mi sesión» evita pedir el código en ese equipo. Cambiar la contraseña por correo no quita el segundo paso.
 
 ## Aportaciones
 El acuerdo se versiona: cambiarlo cierra el anterior y no toca las cuotas pasadas ni lo aportado. Las cuotas se generan al consultar, 35 días por adelantado, sin worker. Aportar publica dos movimientos en una sola transacción (sale del espacio personal, entra al fondo) y se aplica a la cuota más antigua; lo que sobra queda a favor. Quien administra puede registrar lo recibido, y eso nunca toca el espacio personal de nadie. El hogar no ve de qué cuenta salió el dinero. Una aportación solo se anula desde Aportaciones, para revertir ambos lados. Orden de bloqueo: acuerdo, integrantes, cuentas.
@@ -66,6 +71,16 @@ El saldo de una deuda se deriva en su propia moneda: capital inicial menos el ca
 
 Si no se conocen los intereses, el pago queda sin separar y el saldo no baja; separarlos después crea reversas y reemplazos. Lo prestado funciona al revés, con una cuenta por cobrar. La cuota es un pago programado con `debt_id`: solo se paga y se edita desde la deuda, y se oculta cuando la deuda llega a cero. Orden de bloqueo: deuda, fecha programada, metas, cuentas. No se modelan intereses que se suman al capital, tablas de amortización ni disposiciones nuevas sobre la misma deuda.
 
+## Quehaceres
+Solo existen en el espacio familiar y no se ligan con dinero. Una tarea se repite y cada fecha es un turno (`chore_turns`). Los turnos se generan al consultar, 14 días por adelantado, sin worker; `generated_until` y `next_position` recuerdan hasta dónde y a quién le sigue. Un turno sin persona es para quien pueda. Quien administra crea, edita y asigna; los demás marcan, toman turnos libres y piden cambios de los suyos, que solo cambian cuando la otra persona acepta.
+
+Cualquiera puede marcar un turno y el esfuerzo cuenta para quien lo hizo, no para quien le tocaba. El esfuerzo se copia al turno, así que editar la tarea no cambia lo pasado. Cambiar las fechas o las personas vuelve a repartir los turnos pendientes desde hoy, incluidos los que se habían cedido. Un turno atrasado deja de mostrarse cuando llega el siguiente de la misma tarea. Al salir alguien de la familia, sus turnos pendientes quedan para quien pueda. Orden de bloqueo: tarea y después turno.
+
+## Avisos
+Son notificaciones web (Web Push) cifradas para cada equipo; `webpush-go` hace el cifrado. Hay dos: un resumen diario con lo que vence hoy o mañana y los quehaceres propios, y el aviso inmediato cuando alguien pide un cambio de turno. Nunca llevan montos, porque se ven con el teléfono bloqueado. Los servicios de Google, Apple y Mozilla los entregan sin poder leerlos.
+
+El resumen lo envía el propio servidor con un tick cada 5 minutos, de 8:00 a 20:59 hora de Matamoros, así que no hace falta un programador aparte. `reminded_on` se marca antes de enviar para no repetir, y se libera si ningún equipo lo recibió. La dirección de cada equipo la da el navegador, por eso solo se aceptan servicios conocidos. Salir, cambiar la contraseña o activar la verificación en dos pasos quita los equipos; el que sigue en uso se vuelve a registrar al abrir la app.
+
 ## Revisión de saldos y exportación
 Revisar compara el saldo real con el del libro a una fecha. Una diferencia exige motivo y genera un movimiento `adjustment` contra patrimonio, así que no cuenta como gasto ni ingreso. Si el saldo cambió mientras se revisaba, se rechaza. El CSV incluye todas las versiones con su estado; las vigentes suman los saldos.
 
@@ -74,3 +89,5 @@ El service worker guarda solo `/build/assets/` y `offline.html`. Las páginas ll
 
 ## Producción
 `compose.yaml` separa dos usuarios de base de datos: el dueño migra y respalda; la app solo lee y escribe filas, así que no puede vaciar el diario ni quitar sus candados. Los respaldos se cifran con una llave pública; la privada no vive en el servidor. No hay worker: el correo sale dentro de la petición y las cuotas y vencimientos se generan al consultar. Probado en local con datos sintéticos: arranque, CSP, cookie `Secure`, respaldo y restauración con la misma huella. Ver `operations.md`.
+
+El destino es Railway, que no usa Compose. Por eso PostgreSQL es una imagen propia con la versión 18 fijada (el esquema usa `uuidv7()`) y el rol limitado incluido, y las migraciones son un servicio aparte: el comando previo al despliegue compartiría la contraseña del dueño con la app. `/ready` se responde antes de revisar el dominio, porque Railway llama con uno suyo, y falla mientras falten migraciones. Ensayado en local con las mismas imágenes; aún no en Railway.

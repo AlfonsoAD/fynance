@@ -1,7 +1,9 @@
 import { amount, button, expect, fits, link, missing, option, see, spend, test } from './support';
 
 test('compares limits with net spending', async ({ page, home }) => {
-    await see(page, 'Hacer uno');
+    await link(page, 'Plan').click();
+    await see(page, 'Cuánto quieres gastar al mes');
+    await fits(page);
     await spend(page, home, '250', 'Despensa');
     await page.goto(`${home}/budget`);
     await fits(page);
@@ -16,15 +18,18 @@ test('compares limits with net spending', async ({ page, home }) => {
     await button(page, 'Guardar presupuesto').click();
     await see(page, 'Quedan $750.00', '$950');
 
-    await page.goto(home);
+    await page.goto(`${home}/plan`);
     await see(page, 'Quedan $950.00');
+    await page.goto(home);
+    // $250 of $1,200 stretches the logo to 73 of its 40 to 200.
+    await expect(page.getByRole('img', { name: 'fynance' })).toHaveAttribute('viewBox', /^0 -32 427\.3/);
     await page.locator('main li a', { hasText: 'Despensa' }).first().click();
     await link(page, 'Me devolvieron dinero').click();
     await expect(amount(page)).toHaveValue('250.00');
     await expect(option(page, 'Despensa')).toBeChecked();
     await expect(option(page, 'Nu')).toBeChecked();
     await amount(page).fill('50');
-    await button(page, 'Guardar devolución').click();
+    await button(page, 'Guardar en Personal').click();
     await see(page, 'Devolución de Despensa');
     await page.goto(`${home}/budget`);
     await see(page, 'Quedan $800.00');
@@ -73,7 +78,7 @@ test('splits a category into details', async ({ page, home }) => {
     await button(page, 'Ver todas').click();
     await option(page, 'Suscripciones').check();
     await option(page, 'ChatGPT').check();
-    await button(page, 'Guardar gasto').click();
+    await button(page, 'Guardar en Personal').click();
     await page.waitForURL(home);
     await see(page, 'ChatGPT');
     await spend(page, home, '30', 'Suscripciones');

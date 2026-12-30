@@ -17,7 +17,7 @@ function confirm() {
     <dialog
         ref="dialog"
         :aria-label="title"
-        class="m-auto w-[min(420px,calc(100vw-32px))] rounded-lg p-6 backdrop:bg-ink/55"
+        class="m-auto w-[min(420px,calc(100vw-32px))] rounded-lg bg-paper p-6 text-ink backdrop:bg-black/60"
     >
         <h2 class="text-xl font-extrabold">{{ title }}</h2>
         <div class="mt-2 mb-5"><slot /></div>

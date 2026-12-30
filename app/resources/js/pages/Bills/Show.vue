@@ -81,7 +81,7 @@ function submit() {
 </script>
 
 <template>
-    <AppLayout :title="o.name" :workspace="workspace" section="home" :back="`${base}/bills`" focused>
+    <AppLayout :title="o.name" :workspace="workspace" section="plan" :back="`${base}/bills`" focused>
         <template #hero>
             <p class="mt-1 font-semibold">
                 {{ inCurrency(o.amount, o.currency) }} ·

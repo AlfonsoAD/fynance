@@ -79,7 +79,7 @@ async function copy() {
             </div>
             <section v-if="canManage" class="pt-9 md:pt-6">
                 <h2 class="section-title">Invitar a alguien</h2>
-                <div v-if="link" role="status" class="mt-5 grid gap-3 bg-space p-4">
+                <div v-if="link" role="status" class="mt-5 grid gap-3 bg-hero p-4">
                     <p class="font-extrabold">Comparte este enlace solo con esa persona</p>
                     <input
                         class="field"

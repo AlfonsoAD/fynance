@@ -50,8 +50,8 @@ const family = computed(() => {
     <AppLayout
         :title="isFamily ? 'Metas de la familia' : 'Tus metas'"
         :workspace="workspace"
-        section="home"
-        :back="base"
+        section="plan"
+        :back="`${base}/plan`"
     >
         <template #hero>
             <div v-if="open.length" class="mt-4">

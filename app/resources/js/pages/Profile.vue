@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import ChoiceGroup from '@/components/ChoiceGroup.vue';
 import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { palette } from '@/lib/colors';
+import { signOut } from '@/lib/push';
+import { savedTheme, saveTheme, themes } from '@/lib/theme';
 import type { SharedProps, SpaceKind, Workspace } from '@/types';
 
-defineProps<{ workspace: Workspace }>();
+defineProps<{ workspace: Workspace; twoFactor: boolean }>();
 const page = usePage<SharedProps>();
 const failed = ref(false);
+const theme = ref(savedTheme());
+watch(theme, saveTheme);
 const chosen = computed(() => ({ personal: page.props.user?.personalColor, family: page.props.user?.familyColor }));
 const groups: { kind: SpaceKind; other: SpaceKind; label: string }[] = [
     { kind: 'personal', other: 'family', label: 'Color de Personal' },
@@ -31,7 +36,13 @@ function choose(kind: SpaceKind, color: string) {
 
 <template>
     <AppLayout title="Tu perfil" :workspace="workspace" section="more" :back="`/w/${workspace.id}/more`">
-        <p class="pt-6">Estos colores son solo tuyos. Cada quien ve la app con los que eligió.</p>
+        <section class="max-w-[560px] pt-6">
+            <ChoiceGroup v-model="theme" label="Apariencia" :options="themes" />
+            <p class="mt-2 text-[15px] text-muted">
+                Automático usa el modo de tu equipo. Se guarda solo en este equipo.
+            </p>
+        </section>
+        <p class="pt-8">Estos colores son solo tuyos. Cada quien ve la app con los que eligió.</p>
         <div class="columns">
             <fieldset v-for="group in groups" :key="group.kind" class="mt-7">
                 <legend class="font-extrabold">{{ group.label }}</legend>
@@ -51,7 +62,7 @@ function choose(kind: SpaceKind, color: string) {
                             @change="choose(group.kind, key)"
                         />
                         <span
-                            class="h-13 w-full rounded-md peer-checked:shadow-[0_0_0_2px_#fff,0_0_0_5px_var(--color-ink)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-[7px] peer-focus-visible:outline-ink peer-disabled:opacity-35"
+                            class="h-13 w-full rounded-md peer-checked:shadow-[0_0_0_2px_var(--color-paper),0_0_0_5px_var(--color-ink)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-[7px] peer-focus-visible:outline-ink peer-disabled:opacity-35"
                             :style="{ background: color.value }"
                         />
                         {{ color.label }}
@@ -63,6 +74,13 @@ function choose(kind: SpaceKind, color: string) {
         <p class="mt-4 text-[15px] text-muted">
             No puedes usar el mismo color en los dos espacios, para que siempre los distingas.
         </p>
+        <section class="mt-10 max-w-[420px]">
+            <h2 class="section-title">Verificación en dos pasos</h2>
+            <p class="mt-2">
+                {{ twoFactor ? 'Está activa.' : 'Protege tu cuenta con un código de tu teléfono al entrar.' }}
+            </p>
+            <Link href="/profile/two-factor" class="link">{{ twoFactor ? 'Administrar' : 'Activar' }}</Link>
+        </section>
         <form class="mt-10 grid max-w-[420px] gap-5" @submit.prevent="changePassword">
             <h2 class="section-title">Cambiar contraseña</h2>
             <TextField
@@ -87,6 +105,6 @@ function choose(kind: SpaceKind, color: string) {
                 {{ password.processing ? 'Guardando…' : 'Cambiar contraseña' }}
             </button>
         </form>
-        <Link href="/logout" method="post" as="button" class="link mt-6">Salir</Link>
+        <button type="button" class="link mt-6" @click="signOut">Salir</button>
     </AppLayout>
 </template>

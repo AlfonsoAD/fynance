@@ -94,7 +94,7 @@ function submit() {
     <AppLayout
         :title="isOwed ? `Pagar ${d.name}` : `Pago de ${d.name}`"
         :workspace="workspace"
-        section="home"
+        section="plan"
         :back="url"
         focused
     >

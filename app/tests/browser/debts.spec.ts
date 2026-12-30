@@ -32,8 +32,12 @@ test('pays a dollar debt and only the interest counts as spending', async ({ pag
     const debt = page.url();
 
     await page.goto(home);
-    await see(page, 'Próximo pago: Camioneta', 'Debes $10,000.00 USD', '$15,284');
+    await see(page, 'Próximo pago: Camioneta', '$15,284');
     await fits(page);
+    await page.goto(`${home}/plan`);
+    await see(page, 'Camioneta: Debes $10,000.00 USD');
+    await fits(page);
+    await page.goto(home);
     await page.getByRole('link', { name: /Próximo pago/ }).click();
     await page.waitForURL('**/bills');
     await page
@@ -117,7 +121,9 @@ test('lends money and gets it back without counting it as income', async ({ page
     await see(page, 'Te deben', '$1,000');
     const loan = page.url();
     await page.goto(home);
-    await see(page, '$14,284', 'entró $0.00 y salió $0.00', 'Prestaste a: Beto', 'Te deben $1,000.00');
+    await see(page, '$14,284', 'entró $0.00 y salió $0.00', 'Prestaste a: Beto');
+    await page.goto(`${home}/plan`);
+    await see(page, 'Beto: Te deben $1,000.00');
     await page.goto(loan);
     await link(page, 'Registrar lo que me pagaron').click();
     await amount(page).fill('1,000');

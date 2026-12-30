@@ -66,7 +66,7 @@ function submit() {
     <AppLayout
         :title="received ? 'Aportación recibida' : 'Aportar al hogar'"
         :workspace="workspace"
-        section="home"
+        section="plan"
         :back="`${base}/contributions`"
         focused
     >

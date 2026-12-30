@@ -259,7 +259,7 @@ func TestInvalidDebtsAndPaymentsAreRejected(t *testing.T) {
 	if strings.Contains(page, "Coche") {
 		t.Error("a debt is not an account people manage")
 	}
-	for _, path := range []string{"/debts", "/debts/create", "/debts/create?direction=lent", "/debts/" + d.ID.String(), "/debts/" + d.ID.String() + "/edit", "/debts/" + d.ID.String() + "/payments/create", "/more"} {
+	for _, path := range []string{"/debts", "/debts/create", "/debts/create?direction=lent", "/debts/" + d.ID.String(), "/debts/" + d.ID.String() + "/edit", "/debts/" + d.ID.String() + "/payments/create", "/plan"} {
 		s.as().Get(s.path + path).AssertOK()
 	}
 }

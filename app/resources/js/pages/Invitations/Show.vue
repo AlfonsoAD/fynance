@@ -3,6 +3,7 @@ import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import TextField from '@/components/TextField.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
+import { signOut } from '@/lib/push';
 import type { Invitation, SharedProps } from '@/types';
 
 const props = defineProps<{ invitation: Invitation | null; token?: string; wrongAccount?: boolean }>();
@@ -21,7 +22,7 @@ const submit = () => form.post(`/invitations/${props.token}`);
         </template>
         <template v-else-if="wrongAccount">
             <p>Esta invitación es para {{ invitation.email }}. Sal de tu cuenta y vuelve a abrir el enlace.</p>
-            <Link href="/logout" method="post" as="button" class="link mt-4">Salir</Link>
+            <button type="button" class="link mt-4" @click="signOut">Salir</button>
         </template>
         <form v-else class="grid gap-5" @submit.prevent="submit">
             <p>Verás el dinero y los gastos del hogar. Tu espacio personal es privado: nadie más lo ve.</p>

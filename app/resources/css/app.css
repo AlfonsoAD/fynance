@@ -5,6 +5,8 @@
 @source not '../../storage';
 
 @theme {
+    --color-paper: #ffffff;
+    --color-onspace: #18181b; /* text over a space color */
     --font-sans: 'Libre Franklin Variable', 'Franklin Gothic Medium', Arial, sans-serif;
     --color-ink: #18181b;
     --color-muted: #5c5c63;
@@ -16,12 +18,34 @@
 }
 
 @theme inline {
-    --color-space: var(--space);
+    --color-space: color-mix(in oklab, var(--space) var(--space-strength), var(--color-paper));
+    --color-hero: color-mix(in oklab, var(--space) var(--hero-strength), var(--color-paper));
+}
+
+:root {
+    --hero-strength: 100%;
+    --space-strength: 100%;
+    color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+    --color-paper: #121214;
+    --color-ink: #f4f4f5;
+    --color-muted: #a9a9b2;
+    --color-line: #323238;
+    --color-control: #7f7f89;
+    --color-wash: #26262b;
+    --color-out: #ff9088;
+    --color-in: #74d69a;
+    --color-onspace: #f4f4f5;
+    --hero-strength: 26%;
+    --space-strength: 45%;
+    color-scheme: dark;
 }
 
 @layer base {
     body {
-        @apply bg-white font-sans text-[17px] leading-[1.45] text-ink;
+        @apply bg-paper font-sans text-[17px] leading-[1.45] text-ink;
     }
     button,
     summary {
@@ -37,23 +61,28 @@
 }
 
 @layer components {
+    .avatar {
+        --half-personal: color-mix(in oklab, var(--personal) var(--space-strength), var(--color-paper));
+        --half-family: color-mix(in oklab, var(--family) var(--space-strength), var(--color-paper));
+        background: linear-gradient(90deg, var(--half-personal) 50%, var(--half-family) 50%);
+    }
     .container-page {
         @apply mx-auto w-full max-w-[600px] px-5 md:max-w-[1160px] md:px-10;
     }
     .btn-primary {
-        @apply flex min-h-[58px] w-full items-center justify-center rounded-lg bg-ink px-4 py-3 text-center text-[19px] font-extrabold text-white hover:bg-[#38383d] disabled:cursor-progress disabled:bg-[#6a6a70];
+        @apply flex min-h-[58px] w-full items-center justify-center rounded-lg bg-ink px-4 py-3 text-center text-[19px] font-extrabold text-paper hover:bg-ink/85 disabled:cursor-progress disabled:bg-ink/65;
     }
     .btn-secondary {
         @apply flex min-h-[52px] w-full items-center justify-center rounded-lg border-2 border-ink px-4 py-2 font-extrabold hover:bg-wash disabled:cursor-progress disabled:opacity-60;
     }
     .btn-danger {
-        @apply bg-out hover:bg-[#871a13];
+        @apply bg-out hover:bg-out/85;
     }
     .link {
         @apply inline-flex min-h-12 items-center font-semibold underline decoration-1 underline-offset-4 hover:decoration-2;
     }
     .field {
-        @apply min-h-[50px] w-full rounded-md border border-control bg-white px-3.5 py-2;
+        @apply min-h-[50px] w-full rounded-md border border-control bg-paper px-3.5 py-2;
     }
     .row {
         @apply flex min-h-[60px] w-full items-center justify-between gap-4 border-b border-line py-2.5 text-left;
