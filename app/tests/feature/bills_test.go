@@ -181,3 +181,28 @@ func TestBillsBelongToTheirSpace(t *testing.T) {
 	outsider := register(t, h.client, "Eve")
 	h.client.ActingAs(&outsider).Get(h.home.path + "/bills").AssertNotFound()
 }
+
+func TestMovingABillWithAnUndonePaymentLeavesOneDate(t *testing.T) {
+	s := personalSpace(t)
+	s.client.TravelTo(time.Date(2027, 1, 5, 18, 0, 0, 0, time.UTC))
+	rent := s.bill("Renta", "900", "MXN", "monthly", date.Date{Year: 2027, Month: 1, Day: 15})
+	s.as().Post(s.path+"/bills", rent).AssertValid()
+	due := s.expectOpen("2027-01-15 900.00 MXN")[0]
+	s.as().Post(s.due(due)+"/pay", s.payment("900")).AssertValid()
+	payments, err := bills.Payments(s.client.Context(), s.id, due.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.as().Post(s.due(due)+"/payments/"+payments[0].ID.String()+"/unlink", url.Values{}).AssertValid()
+
+	for _, day := range []string{"2027-01-20", "2027-01-15"} {
+		rent.Set("next_on", day)
+		s.as().Put(s.path+"/bills/"+rent.Get("id"), rent).AssertValid()
+		s.expectOpen(day + " 900.00 MXN")
+	}
+
+	s.as().Post(s.due(due)+"/skip", url.Values{}).AssertValid()
+	rent.Set("amount", "950")
+	s.as().Put(s.path+"/bills/"+rent.Get("id"), rent).AssertValid()
+	s.expectOpen()
+}
