@@ -26,6 +26,7 @@ Son cuatro servicios del mismo repositorio, en un solo proyecto. Se configuran e
 | `app` | `SESSION_LIFETIME`, `SESSION_SECURE_COOKIE` | `120`, `true` |
 | `app` | `PORT` | `8000` |
 | `app` | `TRUSTED_PROXIES` | `*`: confía solo en el proxy que llama directo |
+| `app` | `VISITOR_IP_HEADER` | `X-Real-IP`: Railway la sobrescribe siempre. En `X-Forwarded-For` pone al final su propio proxy, que cambia en cada conexión, y los límites de intentos no servirían |
 | `app` | `DATABASE_URL` | `postgres://fynance_app:APP_DB_PASSWORD@postgres.railway.internal:5432/fynance?sslmode=disable` |
 | `migrate` | `DATABASE_URL` | la misma, con `fynance` y `POSTGRES_PASSWORD` |
 | `app`, `migrate` | `MAIL_MAILER`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `RESEND_API_KEY` | proveedor de correo. Con `log` no llegan los correos |
@@ -44,7 +45,7 @@ La contraseña del dueño **no** va en `app`: con ella, quien tome control de la
 6. Crear a la primera persona: en `migrate`, agregar `NEW_USER_NAME` y `NEW_USER_EMAIL`, cambiar por una vez el comando a `/srv/fynance user:create` y desplegar. Después **regresar el comando y quitar esas dos variables**. La persona elige su contraseña en «Olvidé mi contraseña», así que el correo ya debe funcionar. Las demás entran por invitación.
 7. Comprobar tras el primer despliegue, porque la documentación de Railway no lo aclara:
    - Que la cookie de sesión salga como `Secure` y los enlaces del correo empiecen con `https://`.
-   - Que `X-Forwarded-For` traiga la dirección de quien visita. Si no, los límites de intentos se comparten entre todos.
+   - Que el sexto intento de entrar con el mismo correo se bloquee aunque cambie la conexión, desde una red con una sola salida a internet.
 
 Cada push despliega `migrate` y `app`. `/ready` responde 503 hasta que corren todas las migraciones, y mientras tanto sigue en línea la versión anterior. Si una migración falla, la versión nueva no entra.
 

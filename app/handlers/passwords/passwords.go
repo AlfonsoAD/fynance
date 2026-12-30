@@ -65,7 +65,7 @@ func SendLink(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := signin.Throttle(r, "reset-network:"+r.IPNetwork(), "email", rate.PerMinute(5), rate.PerHour(20)); err != nil {
+	if err := signin.Throttle(r, "reset-network:"+signin.Network(r), "email", rate.PerMinute(5), rate.PerHour(20)); err != nil {
 		return web.Fail(err)
 	}
 	// Waiting for the mail provider would make the answer slower only when the account exists.
