@@ -42,6 +42,7 @@ La contraseña del dueño **no** va en `app`: con ella, quien tome control de la
 5. Ajustes de cada servicio:
    - `migrate`: comando de inicio `/srv/fynance migrate --force`, reinicio `Never`.
    - `app`: revisión de salud en `/ready`, dominio al puerto 8000.
+   - `backup`: volumen en `/backups`, comando de inicio `/usr/local/bin/backup.sh`, horario `0 9 * * *` (UTC), reinicio `Never`. Así solo gasta mientras respalda.
 6. Crear a la primera persona: en `migrate`, agregar `NEW_USER_NAME` y `NEW_USER_EMAIL`, cambiar por una vez el comando a `/srv/fynance user:create` y desplegar. Después **regresar el comando y quitar esas dos variables**. La persona elige su contraseña en «Olvidé mi contraseña», así que el correo ya debe funcionar. Las demás entran por invitación.
 7. Comprobar tras el primer despliegue, porque la documentación de Railway no lo aclara:
    - Que la cookie de sesión salga como `Secure` y los enlaces del correo empiecen con `https://`.
@@ -57,9 +58,9 @@ Con un código de respaldo puede entrar y, desde su perfil, desactivar la verifi
 Si se restaura un respaldo con otra `APP_KEY`, quien tenga la verificación activa necesitará lo mismo.
 
 ## Respaldos
-Se hace uno al arrancar y otro cada día. Se conservan 30 días. Manual: abrir una consola con `railway ssh` en `backup` y correr `backup.sh`. Revisar cada semana que el registro diga `backup ok`.
+Railway enciende `backup` una vez al día, a las 09:00 UTC, y se apaga al terminar. En el volumen se conservan 30 días; en el almacenamiento externo no se borra nada. Manual: ejecutar el horario de `backup` desde Railway. Revisar cada semana que el registro diga `backup ok`.
 
-La copia externa aún no se ha probado con un proveedor real: tras configurarla, correr un respaldo manual y confirmar que el archivo llegó. Sin destino externo, perder el proyecto de Railway es perder también los respaldos. Las copias de volumen de Railway ayudan ante un error, pero se borran junto con el volumen y no van cifradas con nuestra llave.
+La copia externa se probó con Cloudflare R2 el 30 de diciembre de 2026. Si se cambia de proveedor o de claves, correr un respaldo manual y confirmar que el archivo llegó. Sin destino externo, perder el proyecto de Railway es perder también los respaldos. Las copias de volumen de Railway ayudan ante un error, pero se borran junto con el volumen y no van cifradas con nuestra llave.
 
 ## Restaurar
 Siempre se restaura a una base nueva; la actual no se toca. Los comandos son para el ensayo con `compose.yaml` en una computadora de confianza, con un respaldo descargado del almacenamiento externo: así la llave privada nunca llega al servidor.
@@ -71,7 +72,7 @@ docker compose exec backup restore.sh /backups/ARCHIVO.dump.age /tmp/identity.tx
 docker compose exec backup rm /tmp/identity.txt
 ```
 
-`restore.sh` falla si algún movimiento no cuadra o si faltan los candados del diario. Comparar la línea `balances` con la de `verify.sh` del momento del respaldo. En una emergencia real, correr los mismos programas en la consola de `backup`, cambiar el nombre de la base en `DATABASE_URL` de `app` y `migrate`, y en `PGDATABASE` de `backup`, y volver a desplegar. Si la llave privada tocó el servidor, crear otra. Ensayarlo antes de invitar a la familia y luego cada mes.
+`restore.sh` falla si algún movimiento no cuadra o si faltan los candados del diario. Comparar la línea `balances` con la de `verify.sh` del momento del respaldo. En una emergencia real, quitar a `backup` el horario y el comando de inicio para que se quede encendido, correr los mismos programas en su consola (`railway ssh`), cambiar el nombre de la base en `DATABASE_URL` de `app` y `migrate`, y en `PGDATABASE` de `backup`, y volver a desplegar. Al terminar, regresar el horario y el comando. Si la llave privada tocó el servidor, crear otra. Ensayarlo antes de invitar a la familia y luego cada mes.
 
 ## Volver a una versión anterior
 Desplegar el commit anterior. Las migraciones solo agregan, así que la versión previa sigue funcionando. Si hubo daño en los datos, restaurar un respaldo.
