@@ -71,7 +71,12 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	recent, err := chores.Recent(r, w.ID)
+	members, err := workspaces.Members(r, w.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	shown := weekFrom(r)
+	turns, err := chores.Week(r, w.ID, shown.From)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -80,9 +85,44 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return inertia.Render("Chores/Index", inertia.Props{
-		"workspace": w, "me": me.ID, "chores": list, "pending": pending, "recent": recent, "balance": balance, "balanceDays": chores.BalanceDays,
+		"workspace": w, "me": me.ID, "chores": list, "pending": pending, "week": shown, "turns": turns, "members": members, "balance": balance, "balanceDays": chores.BalanceDays,
 		"canManage": w.CanManage(), "today": calendar.Today(r),
 	})
+}
+
+type week struct {
+	From     date.Date  `json:"from"`
+	Previous *date.Date `json:"previous"`
+	Next     *date.Date `json:"next"`
+}
+
+const pastWeeks = 4
+
+// weekFrom reads the Monday to show. Turns are only written two weeks ahead, so next week is the last full one.
+func weekFrom(r *web.Request) week {
+	current := mondayOf(calendar.Today(r))
+	first, last := current.AddDays(-7*pastWeeks), current.AddDays(7)
+	shown := week{From: current}
+	if day, err := date.Parse(r.URL.Query().Get("week")); err == nil {
+		shown.From = mondayOf(day)
+	}
+	if shown.From.Before(first) {
+		shown.From = first
+	}
+	if shown.From.After(last) {
+		shown.From = last
+	}
+	if previous := shown.From.AddDays(-7); !previous.Before(first) {
+		shown.Previous = &previous
+	}
+	if next := shown.From.AddDays(7); !next.After(last) {
+		shown.Next = &next
+	}
+	return shown
+}
+
+func mondayOf(d date.Date) date.Date {
+	return d.AddDays(-(int(d.Weekday()) + 6) % 7)
 }
 
 func Create(r *web.Request) *web.Response {

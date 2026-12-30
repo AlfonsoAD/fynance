@@ -8,6 +8,7 @@ import (
 	"time"
 	"uuid"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 
 	"app/internal/chores"
@@ -247,4 +248,37 @@ func TestChoreRules(t *testing.T) {
 	alice.Get("/w/" + personal.ID.String() + "/chores").AssertNotFound()
 	alice.Get(h.home.path + "/turns/" + uuid.New().String()).AssertNotFound()
 	h.client.ActingAs(&h.alice).Get(h.purse.path + "/chores").AssertNotFound()
+}
+
+func TestWeekShowsEveryTurnAndStaysInRange(t *testing.T) {
+	h := newHousehold(t)
+	h.client.TravelTo(time.Date(2027, 3, 7, 18, 0, 0, 0, time.UTC)) // a Sunday
+	path := h.addChore(h.chore("Trastes", "rotation", h.aliceID, h.bobID))
+	alice := h.client.ActingAs(&h.alice)
+	for query, want := range map[string]string{"": "2027-03-01", "?week=no": "2027-03-01", "?week=2027-03-10": "2027-03-08",
+		"?week=2031-01-01": "2027-03-08", "?week=2020-01-01": "2027-02-01"} {
+		alice.Get(h.home.path+"/chores"+query).AssertOK().AssertProp("week.from", want)
+	}
+	week := func(from string, want int) []chores.Turn {
+		t.Helper()
+		day, err := date.Parse(from)
+		if err != nil {
+			t.Fatal(err)
+		}
+		list, err := chores.Week(h.client.Context(), h.home.id, day)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(list) != want {
+			t.Fatalf("week from %s has %d turns, want %d", from, len(list), want)
+		}
+		return list
+	}
+	week("2027-03-08", 7)
+	today := week("2027-03-01", 1)[0]
+	alice.Put(h.turn(today), status("done")).AssertValid()
+	week("2027-03-01", 1)
+	alice.Delete(path).AssertValid()
+	week("2027-03-01", 1)
+	week("2027-03-08", 0)
 }

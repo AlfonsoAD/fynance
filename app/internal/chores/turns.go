@@ -19,7 +19,6 @@ const (
 
 const (
 	aheadDays   = 7
-	recentDays  = 7
 	BalanceDays = 30
 )
 
@@ -72,9 +71,10 @@ func Pending(ctx context.Context, workspace uuid.UUID) ([]Turn, error) {
 		order by t.due_on, lower(c.name), t.id`, workspace, today.AddDays(aheadDays), today, today)
 }
 
-func Recent(ctx context.Context, workspace uuid.UUID) ([]Turn, error) {
-	return db.Select[Turn](ctx, selectTurns+` and t.done_on > ? order by t.done_on desc, lower(c.name), t.id limit 30`,
-		workspace, calendar.Today(ctx).AddDays(-recentDays))
+// Week lists every turn of the seven days from the given one, finished or not. A removed chore only keeps what was done.
+func Week(ctx context.Context, workspace uuid.UUID, from date.Date) ([]Turn, error) {
+	return db.Select[Turn](ctx, selectTurns+` and t.due_on between ? and ? and (c.archived_at is null or t.done_by is not null)
+		order by t.due_on, lower(c.name), t.id`, workspace, from, from.AddDays(6))
 }
 
 func FindTurn(ctx context.Context, workspace, id uuid.UUID) (Turn, error) {

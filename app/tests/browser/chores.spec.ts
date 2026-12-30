@@ -23,10 +23,18 @@ test('shares the housework and hands over a turn', async ({ page, home, person, 
     await fits(page);
     await button(page, 'Guardar tarea').click();
     await see(page, 'Te toca 1 tarea hoy.', 'Todos los días · Se turnan Demo, Mamá');
-    await missing(page, 'Mañana · Le toca a Mamá');
-    await button(page, 'Ver lo de todos').click();
-    await see(page, 'Mañana · Le toca a Mamá');
+    const today = page.locator('tr[aria-current=date]');
+    const week = page.getByRole('table');
+    await expect(week.getByRole('columnheader')).toHaveText(['Día', 'Tú', 'Mamá']);
+    await expect(today.getByRole('cell').first()).toHaveText('Trastes');
+    await expect(today.getByRole('cell').last()).toHaveText('');
+    await link(page, 'Semana siguiente').click();
+    await see(page, 'Próxima semana');
+    await expect(week.getByRole('link', { name: 'Trastes' })).toHaveCount(7);
+    await expect(today).toHaveCount(0);
     await fits(page);
+    await link(page, 'Semana anterior').click();
+    await see(page, 'Esta semana');
 
     await page.goto(family);
     await see(page, 'Quehaceres de hoy');
@@ -34,7 +42,7 @@ test('shares the housework and hands over a turn', async ({ page, home, person, 
     await see(page, 'Listo, quedó hecha.', 'Hoy no te toca nada.');
     expect(page.url()).toBe(family);
     await link(page, 'Quehaceres').click();
-    await page.getByRole('link', { name: /^Trastes Tú/ }).click();
+    await today.getByRole('link', { name: /^Trastes.*Hecha/s }).click();
     await button(page, 'Dejarla pendiente otra vez').click();
     await see(page, 'Te toca 1 tarea hoy.');
     await page.goto(family);
@@ -54,13 +62,14 @@ test('shares the housework and hands over a turn', async ({ page, home, person, 
     await button(mother, 'Aceptar Trastes').click();
     await see(mother, 'Listo, ahora te toca a ti.', 'Te toca 1 tarea hoy.');
     await button(mother, 'Ya hice Trastes').click();
-    await see(mother, 'Listo, quedó hecha.', 'Hoy no te toca nada.', '3 puntos', 'Tú · Hoy');
+    await see(mother, 'Listo, quedó hecha.', 'Hoy no te toca nada.', '3 puntos', '✓ Hecha');
 
     await page.goto(`${family}/chores`);
-    await see(page, 'Hoy no te toca nada.', 'Hechas hace poco', '3 puntos', 'Mamá · Hoy');
-    await page.getByRole('link', { name: /^Trastes Mamá/ }).click();
+    await see(page, 'Hoy no te toca nada.', '3 puntos');
+    await expect(today.getByRole('cell').last()).toContainText('Hecha');
+    await today.getByRole('link').click();
     await button(page, 'Dejarla pendiente otra vez').click();
-    await see(page, 'Les toca a los demás', 'Le toca a Mamá');
+    await expect(today.getByRole('cell').last()).toHaveText('Trastes');
 
     await page.getByRole('link', { name: /Se turnan/ }).click();
     await expect(option(page, 'Pesado')).toBeChecked();

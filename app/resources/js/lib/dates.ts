@@ -29,3 +29,11 @@ export function monthLabel(month: string): string {
 export const dayMonth = (day: string) => format(day, { day: 'numeric', month: 'long' });
 export const daysBetween = (from: string, to: string) =>
     Math.round((parse(to).getTime() - parse(from).getTime()) / 86_400_000);
+export const weekdayName = (day: string) => format(day, { weekday: 'short' }).replace('.', '');
+export const dayNumber = (day: string) => Number(day.slice(8));
+
+export function addDays(day: string, days: number): string {
+    const date = new Date(`${day}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}
