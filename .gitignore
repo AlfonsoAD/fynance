@@ -1,1 +1,4 @@
 /prototype/
+# Private backup key and downloaded backups
+fynance-backup*.txt
+*.dump.age
