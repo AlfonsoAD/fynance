@@ -4,9 +4,10 @@ import { computed, ref } from 'vue';
 import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { palette } from '@/lib/colors';
+import { signOut } from '@/lib/push';
 import type { SharedProps, SpaceKind, Workspace } from '@/types';
 
-defineProps<{ workspace: Workspace }>();
+defineProps<{ workspace: Workspace; twoFactor: boolean }>();
 const page = usePage<SharedProps>();
 const failed = ref(false);
 const chosen = computed(() => ({ personal: page.props.user?.personalColor, family: page.props.user?.familyColor }));
@@ -63,6 +64,13 @@ function choose(kind: SpaceKind, color: string) {
         <p class="mt-4 text-[15px] text-muted">
             No puedes usar el mismo color en los dos espacios, para que siempre los distingas.
         </p>
+        <section class="mt-10 max-w-[420px]">
+            <h2 class="section-title">Verificación en dos pasos</h2>
+            <p class="mt-2">
+                {{ twoFactor ? 'Está activa.' : 'Protege tu cuenta con un código de tu teléfono al entrar.' }}
+            </p>
+            <Link href="/profile/two-factor" class="link">{{ twoFactor ? 'Administrar' : 'Activar' }}</Link>
+        </section>
         <form class="mt-10 grid max-w-[420px] gap-5" @submit.prevent="changePassword">
             <h2 class="section-title">Cambiar contraseña</h2>
             <TextField
@@ -87,6 +95,6 @@ function choose(kind: SpaceKind, color: string) {
                 {{ password.processing ? 'Guardando…' : 'Cambiar contraseña' }}
             </button>
         </form>
-        <Link href="/logout" method="post" as="button" class="link mt-6">Salir</Link>
+        <button type="button" class="link mt-6" @click="signOut">Salir</button>
     </AppLayout>
 </template>

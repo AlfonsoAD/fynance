@@ -25,10 +25,12 @@ x-app: &app
         MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?}
         MAIL_FROM_NAME: Fynance
         RESEND_API_KEY: ${RESEND_API_KEY:-}
+        VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+        VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
 
 services:
     postgres:
-        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        build: deploy/postgres
         restart: unless-stopped
         environment:
             POSTGRES_USER: fynance
@@ -37,7 +39,6 @@ services:
             APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
         volumes:
             - postgres:/var/lib/postgresql
-            - ./deploy/postgres:/docker-entrypoint-initdb.d:ro
         networks: [internal]
         healthcheck:
             test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U fynance -d fynance']

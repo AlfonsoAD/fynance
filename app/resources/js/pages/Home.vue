@@ -3,10 +3,21 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import MonthRuler from '@/components/MonthRuler.vue';
 import MovementRow from '@/components/MovementRow.vue';
+import TodayChores from '@/components/TodayChores.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { attentionItems } from '@/lib/attention';
 import { compareMoney, formatMoney } from '@/lib/money';
-import type { Account, Advice, Card, ContributionStatus, MonthSummary, Movement, Occurrence, Workspace } from '@/types';
+import type {
+    Account,
+    Advice,
+    Card,
+    ChoreSummary,
+    ContributionStatus,
+    MonthSummary,
+    Movement,
+    Occurrence,
+    Workspace,
+} from '@/types';
 
 const props = defineProps<{
     workspace: Workspace;
@@ -14,6 +25,7 @@ const props = defineProps<{
     advice: Advice[];
     available: string;
     contribution?: ContributionStatus | null;
+    chores?: ChoreSummary;
     month: MonthSummary;
     recent: Movement[];
     cards: Card[];
@@ -97,6 +109,7 @@ const total = computed(() => formatMoney(props.available).split('.'));
                 <Link :href="`/w/${workspace.id}/accounts`" class="btn-primary mt-5">Agregar la primera cuenta</Link>
             </template>
             <p v-else>Quien administra el hogar todavía no agrega el fondo.</p>
+            <TodayChores v-if="chores?.started" :chores="chores" :base="base" :today="today" />
         </div>
         <div v-else class="columns">
             <div class="pt-5">
@@ -127,6 +140,7 @@ const total = computed(() => formatMoney(props.available).split('.'));
                         </li>
                     </ul>
                 </section>
+                <TodayChores v-if="chores?.started" :chores="chores" :base="base" :today="today" />
             </div>
             <div>
                 <section class="mt-8">

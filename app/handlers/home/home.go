@@ -14,6 +14,7 @@ import (
 	"app/internal/budgets"
 	"app/internal/calendar"
 	"app/internal/cards"
+	"app/internal/chores"
 	"app/internal/contributions"
 	"app/internal/goals"
 	"app/internal/movements"
@@ -82,6 +83,9 @@ func Show(r *web.Request) *web.Response {
 		if props["contribution"], err = contributions.StatusOf(r, w.ID, models.CurrentUser(r).ID); err != nil {
 			return web.Fail(err)
 		}
+		if props["chores"], err = choresToday(r, w); err != nil {
+			return web.Fail(err)
+		}
 	}
 	return inertia.Render("Home", props)
 }
@@ -108,4 +112,15 @@ func reservedCash(r *web.Request, w workspaces.Workspace, list []accounts.Accoun
 		}
 	}
 	return forGoals, forCards, err
+}
+
+func choresToday(r *web.Request, w workspaces.Workspace) (chores.Summary, error) {
+	me, err := workspaces.MemberOf(r, w.ID, models.CurrentUser(r).ID)
+	if err != nil {
+		return chores.Summary{}, err
+	}
+	if err := chores.Refresh(r, w.ID); err != nil {
+		return chores.Summary{}, err
+	}
+	return chores.Today(r, w.ID, me.ID)
 }

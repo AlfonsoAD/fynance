@@ -36,6 +36,8 @@ export default async function setup() {
         SESSION_DRIVER: 'database',
     });
     execFileSync(binary, ['migrate'], { cwd: directory, stdio: 'ignore' });
+    const keys = execFileSync(binary, ['push:keys'], { cwd: directory, encoding: 'utf8' });
+    for (const [, name, value] of keys.matchAll(/(VAPID_\w+)=(\S+)/g)) process.env[name] = value;
 
     const log = createWriteStream(process.env.BROWSER_LOG!);
     const server = spawn(binary, [], { cwd: directory, stdio: ['ignore', 'pipe', 'pipe'] });

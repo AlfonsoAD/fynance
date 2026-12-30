@@ -10,13 +10,18 @@ import (
 
 	"app/handlers/accounts"
 	"app/handlers/agreements"
+	"app/handlers/assignments"
+	"app/handlers/authenticators"
 	"app/handlers/bills"
 	"app/handlers/budgets"
 	"app/handlers/cards"
 	"app/handlers/categories"
+	"app/handlers/challenges"
+	"app/handlers/chores"
 	"app/handlers/contributions"
 	"app/handlers/debtpayments"
 	"app/handlers/debts"
+	"app/handlers/devices"
 	"app/handlers/exports"
 	"app/handlers/goals"
 	"app/handlers/home"
@@ -25,18 +30,24 @@ import (
 	"app/handlers/members"
 	"app/handlers/more"
 	"app/handlers/movements"
+	"app/handlers/notifications"
 	"app/handlers/passwords"
 	"app/handlers/plan"
 	"app/handlers/profile"
 	"app/handlers/reconciliations"
+	"app/handlers/recoverycodes"
 	"app/handlers/reservations"
 	"app/handlers/sessions"
+	"app/handlers/testnotifications"
+	"app/handlers/turns"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store)
+		route.Get("/two-factor", challenges.Create)
+		route.Post("/two-factor", challenges.Store)
 		route.Get("/forgot-password", passwords.Forgot)
 		route.Post("/forgot-password", passwords.SendLink)
 		route.Get("/reset-password/{token}", passwords.Edit).Name("password.reset")
@@ -53,6 +64,16 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/profile", profile.Show)
 		route.Put("/profile/colors", profile.UpdateColors)
 		route.Put("/profile/password", passwords.Update)
+		route.Get("/profile/two-factor", authenticators.Show)
+		route.Post("/profile/two-factor", authenticators.Store)
+		route.Put("/profile/two-factor", authenticators.Update)
+		route.Delete("/profile/two-factor", authenticators.Destroy)
+		route.Post("/profile/recovery-codes", recoverycodes.Store)
+		route.Get("/profile/notifications", notifications.Show)
+		route.Put("/profile/notifications", notifications.Update)
+		route.Post("/profile/notifications/test", testnotifications.Store)
+		route.Post("/profile/devices", devices.Store)
+		route.Delete("/profile/devices", devices.Destroy)
 		route.Get("/household/create", households.Create)
 		route.Post("/household", households.Store)
 
@@ -133,6 +154,18 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/w/{workspace}/agreement", agreements.Edit)
 		route.Put("/w/{workspace}/agreement", agreements.Update)
 		route.Delete("/w/{workspace}/agreement", agreements.Destroy)
+
+		route.Get("/w/{workspace}/chores", chores.Index)
+		route.Get("/w/{workspace}/chores/create", chores.Create)
+		route.Post("/w/{workspace}/chores", chores.Store)
+		route.Get("/w/{workspace}/chores/{chore}/edit", chores.Edit)
+		route.Put("/w/{workspace}/chores/{chore}", chores.Update)
+		route.Delete("/w/{workspace}/chores/{chore}", chores.Destroy)
+		route.Get("/w/{workspace}/turns/{turn}", turns.Show)
+		route.Put("/w/{workspace}/turns/{turn}", turns.Update)
+		route.Post("/w/{workspace}/turns/{turn}/assignment", assignments.Store)
+		route.Put("/w/{workspace}/turns/{turn}/assignment", assignments.Update)
+		route.Delete("/w/{workspace}/turns/{turn}/assignment", assignments.Destroy)
 
 		route.Get("/w/{workspace}/members", members.Index)
 		route.Delete("/w/{workspace}/members/{member}", members.Destroy)

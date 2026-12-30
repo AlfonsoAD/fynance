@@ -45,3 +45,29 @@ async function trim(cache) {
     const assets = keys.filter((request) => new URL(request.url).pathname !== OFFLINE);
     await Promise.all(assets.slice(0, -120).map((request) => cache.delete(request)));
 }
+
+self.addEventListener('push', (event) => {
+    const { title, body, url, tag } = event.data?.json() ?? {};
+    event.waitUntil(
+        self.registration.showNotification(title || 'Fynance', {
+            body,
+            tag,
+            icon: '/icons/192.png',
+            data: { url: url || '/' },
+        }),
+    );
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const target = new URL(event.notification.data?.url ?? '/', self.location.origin);
+    if (target.origin !== self.location.origin) return;
+    event.waitUntil(open(target.href));
+});
+
+async function open(href) {
+    const [page] = await self.clients.matchAll({ type: 'window' });
+    if (!page) return self.clients.openWindow(href);
+    await page.focus();
+    return page.navigate(href);
+}

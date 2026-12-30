@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { colorValue } from '@/lib/colors';
 import { useOnline } from '@/lib/device';
+import { syncDevice } from '@/lib/push';
 import type { SharedProps, Workspace } from '@/types';
 
 const props = defineProps<{
     title: string;
     workspace?: Workspace | null;
-    section?: 'home' | 'history' | 'plan' | 'more';
+    section?: 'home' | 'chores' | 'history' | 'plan' | 'more';
     back?: string;
     compact?: boolean;
     focused?: boolean;
@@ -17,6 +18,9 @@ const props = defineProps<{
 const page = usePage<SharedProps>();
 const online = useOnline();
 const user = computed(() => page.props.user);
+onMounted(() => {
+    if (user.value) syncDevice(user.value.id).catch(() => undefined);
+});
 const active = computed(() => props.workspace?.kind ?? 'family');
 const personal = computed(() => page.props.workspaces?.find((w) => w.kind === 'personal'));
 const family = computed(() => page.props.workspaces?.find((w) => w.kind === 'family'));
@@ -40,6 +44,9 @@ const tabs = computed(() => [
 ]);
 const sections = computed(() => [
     { key: 'home', label: 'Inicio', href: base.value },
+    ...(props.workspace?.kind === 'family'
+        ? [{ key: 'chores', label: 'Quehaceres', href: `${base.value}/chores` }]
+        : []),
     { key: 'history', label: 'Historial', href: `${base.value}/history` },
     { key: 'plan', label: 'Plan', href: `${base.value}/plan` },
     { key: 'more', label: 'Más', href: `${base.value}/more` },
@@ -73,14 +80,14 @@ const sections = computed(() => [
                 <nav
                     aria-label="Secciones"
                     :class="{ 'max-md:hidden': focused }"
-                    class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:static md:ml-auto md:flex md:gap-7 md:border-0 md:pb-0"
+                    class="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:static md:ml-auto md:flex md:gap-7 md:border-0 md:pb-0"
                 >
                     <Link
                         v-for="item in sections"
                         :key="item.key"
                         :href="item.href"
                         :aria-current="item.key === section ? 'page' : undefined"
-                        class="-mt-px flex min-h-[58px] items-center justify-center border-t-4 border-transparent font-semibold text-muted hover:text-ink aria-[current]:border-ink aria-[current]:font-extrabold aria-[current]:text-ink md:mt-0 md:min-h-[54px] md:border-t-0 md:border-b-4"
+                        class="-mt-px flex min-h-[58px] flex-auto items-center justify-center border-t-4 border-transparent font-semibold text-muted hover:text-ink aria-[current]:border-ink aria-[current]:font-extrabold aria-[current]:text-ink md:mt-0 md:min-h-[54px] md:border-t-0 md:border-b-4"
                     >
                         {{ item.label }}
                     </Link>

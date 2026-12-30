@@ -228,6 +228,49 @@ export interface Advice {
     dollars: boolean;
 }
 
+export interface Chore {
+    id: string;
+    name: string;
+    effort: number;
+    frequency: string;
+    days: number[];
+    starts_on: string;
+    assignment: 'fixed' | 'rotation' | 'anyone';
+    members: { id: string; name: string }[];
+}
+
+export interface ChoreTurn {
+    id: string;
+    chore_id: string;
+    name: string;
+    due_on: string;
+    effort: number;
+    member_id: string | null;
+    member: string;
+    asked_id: string | null;
+    asked: string;
+    declined: string;
+    done_by: string | null;
+    done_name: string;
+    done_on: string | null;
+    skipped: boolean;
+}
+
+export interface ChoreLoad {
+    member_id: string;
+    name: string;
+    points: number;
+    turns: number;
+}
+
+export interface ChoreSummary {
+    me: string;
+    started: boolean;
+    mine: ChoreTurn[];
+    open: ChoreTurn[];
+    asked: number;
+}
+
 export type MovementType = 'expense' | 'income' | 'transfer' | 'refund';
 
 export interface MonthSummary {
