@@ -25,7 +25,10 @@ const base = computed(() => `/w/${props.workspace.id}`);
 const now = computed(() => props.pending.filter((t) => t.due_on <= props.today));
 const mine = computed(() => now.value.filter((t) => t.member_id === props.me));
 const asked = computed(() => props.pending.filter((t) => t.asked_id === props.me));
-const todo = computed(() => [...mine.value, ...now.value.filter((t) => !t.member_id)]);
+// Today's turns are finished from the table; these are from earlier days.
+const late = computed(() =>
+    now.value.filter((t) => t.due_on < props.today && (!t.member_id || t.member_id === props.me)),
+);
 const most = computed(() => Math.max(1, ...props.balance.map((b) => b.points)));
 const hasBalance = computed(() => props.balance.some((b) => b.turns > 0));
 const error = computed(() => (usePage().props.errors as Record<string, string> | undefined)?.turn);
@@ -91,11 +94,11 @@ const decline = (t: ChoreTurn) => router.delete(`${base.value}/turns/${t.id}/ass
                         </li>
                     </ul>
                 </section>
-                <section v-if="todo.length" class="pt-7">
-                    <h2 class="section-title">Para hoy</h2>
+                <section v-if="late.length" class="pt-7">
+                    <h2 class="section-title">Quedó pendiente</h2>
                     <ul>
                         <TurnRow
-                            v-for="t in todo"
+                            v-for="t in late"
                             :key="t.id"
                             :turn="t"
                             :base="base"

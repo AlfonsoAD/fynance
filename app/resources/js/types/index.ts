@@ -277,7 +277,6 @@ export interface MonthSummary {
     in: string;
     out: string;
     debts: string;
-    spent_days: number[];
 }
 
 export interface SharedProps {

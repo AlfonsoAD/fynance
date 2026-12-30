@@ -29,7 +29,7 @@ test('compares limits with net spending', async ({ page, home }) => {
     await expect(option(page, 'Despensa')).toBeChecked();
     await expect(option(page, 'Nu')).toBeChecked();
     await amount(page).fill('50');
-    await button(page, 'Guardar devolución').click();
+    await button(page, 'Guardar en Personal').click();
     await see(page, 'Devolución de Despensa');
     await page.goto(`${home}/budget`);
     await see(page, 'Quedan $800.00');
@@ -78,7 +78,7 @@ test('splits a category into details', async ({ page, home }) => {
     await button(page, 'Ver todas').click();
     await option(page, 'Suscripciones').check();
     await option(page, 'ChatGPT').check();
-    await button(page, 'Guardar gasto').click();
+    await button(page, 'Guardar en Personal').click();
     await page.waitForURL(home);
     await see(page, 'ChatGPT');
     await spend(page, home, '30', 'Suscripciones');

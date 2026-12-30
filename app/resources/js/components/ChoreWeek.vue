@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import { addDays, dayMonth, dayNumber, daysBetween, weekdayName } from '@/lib/dates';
 import type { ChoreTurn, Member } from '@/types';
 
@@ -44,8 +44,18 @@ const isOpen = (t: ChoreTurn) => !t.done_by && !t.skipped;
 const note = (t: ChoreTurn) => {
     if (t.done_by) return 'Hecha';
     if (t.skipped) return 'No se hace';
-    return t.due_on < props.today ? 'Sin hacer' : '';
+    if (t.due_on < props.today) return 'Sin hacer';
+    return t.asked ? `Falta que ${t.asked} acepte` : t.declined ? `${t.declined} no puede` : '';
 };
+const canFinish = (t: ChoreTurn) => isOpen(t) && t.due_on === props.today && (!t.member_id || t.member_id === props.me);
+
+const busy = ref(false);
+const finish = (t: ChoreTurn) =>
+    router.put(
+        `${props.base}/turns/${t.id}`,
+        { status: 'done' },
+        { preserveScroll: true, onStart: () => (busy.value = true), onFinish: () => (busy.value = false) },
+    );
 </script>
 
 <template>
@@ -101,24 +111,34 @@ const note = (t: ChoreTurn) => {
                             class="h-[60px] border-l border-line p-1 align-top"
                             :class="{ 'bg-wash/60': day === today }"
                         >
-                            <Link
-                                v-for="t in cells.get(`${day} ${p.id}`)"
-                                :key="t.id"
-                                :href="`${base}/turns/${t.id}`"
-                                class="mb-1 flex min-h-11 flex-col justify-center rounded-md px-2 py-1.5 text-[15px] leading-tight wrap-anywhere last:mb-0 hover:underline"
-                                :class="
-                                    isOpen(t) && day >= today
-                                        ? p.id === me
-                                            ? 'bg-space font-extrabold text-onspace'
-                                            : 'bg-wash font-semibold'
-                                        : 'text-muted'
-                                "
-                            >
-                                {{ t.name }}
-                                <span v-if="note(t)" class="text-[13px] font-semibold"
-                                    ><span v-if="t.done_by" aria-hidden="true">✓ </span>{{ note(t) }}</span
+                            <div v-for="t in cells.get(`${day} ${p.id}`)" :key="t.id" class="mb-1 last:mb-0">
+                                <Link
+                                    :href="`${base}/turns/${t.id}`"
+                                    class="flex min-h-11 flex-col justify-center rounded-md px-2 py-1.5 text-[15px] leading-tight wrap-anywhere hover:underline"
+                                    :class="
+                                        isOpen(t) && day >= today
+                                            ? p.id === me
+                                                ? 'bg-space font-extrabold text-onspace'
+                                                : 'bg-wash font-semibold'
+                                            : 'text-muted'
+                                    "
                                 >
-                            </Link>
+                                    {{ t.name }}
+                                    <span v-if="note(t)" class="text-[13px] font-semibold"
+                                        ><span v-if="t.done_by" aria-hidden="true">✓ </span>{{ note(t) }}</span
+                                    >
+                                </Link>
+                                <button
+                                    v-if="canFinish(t)"
+                                    type="button"
+                                    class="mt-1 min-h-11 w-full rounded-md border-2 border-ink px-1 text-[15px] leading-tight font-extrabold hover:bg-wash disabled:opacity-60"
+                                    :disabled="busy"
+                                    :aria-label="`Ya la hice: ${t.name}`"
+                                    @click="finish(t)"
+                                >
+                                    Ya la hice
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 </tbody>

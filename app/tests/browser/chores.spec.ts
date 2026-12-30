@@ -26,7 +26,8 @@ test('shares the housework and hands over a turn', async ({ page, home, person, 
     const today = page.locator('tr[aria-current=date]');
     const week = page.getByRole('table');
     await expect(week.getByRole('columnheader')).toHaveText(['Día', 'Tú', 'Mamá']);
-    await expect(today.getByRole('cell').first()).toHaveText('Trastes');
+    await expect(today.getByRole('cell').first()).toContainText('Trastes');
+    await missing(page, 'Quedó pendiente');
     await expect(today.getByRole('cell').last()).toHaveText('');
     await link(page, 'Semana siguiente').click();
     await see(page, 'Próxima semana');
@@ -61,7 +62,7 @@ test('shares the housework and hands over a turn', async ({ page, home, person, 
     await expect(mother.getByText('Agregar una tarea')).toHaveCount(0);
     await button(mother, 'Aceptar Trastes').click();
     await see(mother, 'Listo, ahora te toca a ti.', 'Te toca 1 tarea hoy.');
-    await button(mother, 'Ya hice Trastes').click();
+    await button(mother, 'Ya la hice: Trastes').click();
     await see(mother, 'Listo, quedó hecha.', 'Hoy no te toca nada.', '3 puntos', '✓ Hecha');
 
     await page.goto(`${family}/chores`);

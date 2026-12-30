@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import MonthRuler from '@/components/MonthRuler.vue';
 import MovementRow from '@/components/MovementRow.vue';
 import TodayChores from '@/components/TodayChores.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -100,7 +99,6 @@ const total = computed(() => formatMoney(props.available).split('.'));
                         >
                     </li>
                 </ul>
-                <MonthRuler class="md:col-span-2" :today="today" :spent-days="month.spent_days" />
             </div>
             <p v-else class="mt-1 text-[30px] leading-tight font-extrabold md:text-[40px]">Aún no hay cuentas</p>
         </template>

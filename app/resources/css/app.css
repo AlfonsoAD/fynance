@@ -6,7 +6,7 @@
 
 @theme {
     --color-paper: #ffffff;
-    --color-onspace: #18181b; /* text over a space color, in both themes */
+    --color-onspace: #18181b; /* text over a space color */
     --font-sans: 'Libre Franklin Variable', 'Franklin Gothic Medium', Arial, sans-serif;
     --color-ink: #18181b;
     --color-muted: #5c5c63;
@@ -18,12 +18,13 @@
 }
 
 @theme inline {
-    --color-space: var(--space);
+    --color-space: color-mix(in oklab, var(--space) var(--space-strength), var(--color-paper));
     --color-hero: color-mix(in oklab, var(--space) var(--hero-strength), var(--color-paper));
 }
 
 :root {
     --hero-strength: 100%;
+    --space-strength: 100%;
     color-scheme: light;
 }
 
@@ -36,7 +37,9 @@
     --color-wash: #26262b;
     --color-out: #ff9088;
     --color-in: #74d69a;
+    --color-onspace: #f4f4f5;
     --hero-strength: 26%;
+    --space-strength: 45%;
     color-scheme: dark;
 }
 
@@ -58,6 +61,11 @@
 }
 
 @layer components {
+    .avatar {
+        --half-personal: color-mix(in oklab, var(--personal) var(--space-strength), var(--color-paper));
+        --half-family: color-mix(in oklab, var(--family) var(--space-strength), var(--color-paper));
+        background: linear-gradient(90deg, var(--half-personal) 50%, var(--half-family) 50%);
+    }
     .container-page {
         @apply mx-auto w-full max-w-[600px] px-5 md:max-w-[1160px] md:px-10;
     }

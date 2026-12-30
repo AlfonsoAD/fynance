@@ -67,7 +67,7 @@ test('sets money aside without spending it', async ({ page, home }) => {
     await amount(page).fill('1,200');
     await option(page, 'Despensa').check();
     await fits(page);
-    await button(page, 'Guardar gasto').click();
+    await button(page, 'Guardar en Personal').click();
     await page.waitForURL(home);
     await page.goto(goal);
     await see(page, 'Ya se usaron $1,200.00 y quedan apartados $1,800.00', 'Faltan $17,000.00');
@@ -95,7 +95,7 @@ test('keeps money for the card until it is paid', async ({ page, home }) => {
     await amount(page).fill('1,000');
     await option(page, 'Otros').check();
     await option(page, 'Tarjeta BBVA').check();
-    await button(page, 'Guardar gasto').click();
+    await button(page, 'Guardar en Personal').click();
     await page.waitForURL(home);
     await see(page, '$1,000.00 para pagar tarjetas', 'Libres: $11,983.50');
     await page.goto(`${home}/goals`);
@@ -118,7 +118,7 @@ test('returns a refund to its goal', async ({ page, home }) => {
     await link(page, 'Usarlo en un gasto').click();
     await amount(page).fill('800');
     await option(page, 'Otros').check();
-    await button(page, 'Guardar gasto').click();
+    await button(page, 'Guardar en Personal').click();
     await page.waitForURL(home);
     await page.locator('main li a', { hasText: 'Otros' }).first().click();
     await page.waitForURL('**/movements/*');
@@ -127,7 +127,7 @@ test('returns a refund to its goal', async ({ page, home }) => {
     await expect(inGroup(page, '¿Regresa a una meta?', 'Compu')).toBeChecked();
     await amount(page).fill('300');
     await fits(page);
-    await button(page, 'Guardar devolución').click();
+    await button(page, 'Guardar en Personal').click();
     await page.waitForURL(home);
     await page.goto(goal);
     await see(page, 'Ya se usaron $500.00 y quedan apartados $500.00', 'Devuelto');

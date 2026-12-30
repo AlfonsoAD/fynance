@@ -102,7 +102,7 @@ export async function spend(page: Page, home: string, cost: string, category: st
     if (await all.count()) await all.click();
     await option(page, category).check();
     if (account) await option(page, account).check();
-    await button(page, 'Guardar gasto').click();
+    await button(page, 'Guardar en Personal').click();
     await page.waitForURL(home);
 }
 

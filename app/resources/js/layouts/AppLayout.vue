@@ -41,6 +41,9 @@ const recordedText = {
 };
 const base = computed(() => `/w/${(props.workspace ?? personal.value)?.id}`);
 
+// Home already has its own button, and focused screens keep one task at a time.
+const canRecord = computed(() => !!props.workspace && props.section !== 'home' && !props.focused);
+
 const tabs = computed(() => [
     { kind: 'personal', label: 'Personal', href: `/w/${personal.value?.id}` },
     { kind: 'family', label: 'Familia', href: family.value ? `/w/${family.value.id}` : '/household/create' },
@@ -71,20 +74,29 @@ const sections = computed<{ key: NavSection; label: string; href: string }[]>(()
                 <Link :href="base" class="flex min-h-11 items-center">
                     <FynanceLogo :percent="spentPercent" class="h-7 w-auto md:h-8" />
                 </Link>
-                <Link
-                    v-if="user"
-                    href="/profile"
-                    :aria-label="`${user.name}, tu perfil y colores`"
-                    class="ml-auto flex min-h-11 items-center gap-2.5 font-semibold"
-                >
-                    <span
-                        aria-hidden="true"
-                        class="grid size-[38px] place-items-center rounded-full font-extrabold text-onspace shadow-[0_0_0_2px_var(--color-ink)]"
-                        style="background: linear-gradient(90deg, var(--personal) 50%, var(--family) 50%)"
-                        >{{ user.name.charAt(0).toUpperCase() }}</span
+                <div class="flex items-center gap-5">
+                    <Link
+                        v-if="canRecord"
+                        :href="`${base}/movements/create`"
+                        :aria-label="`Registrar gasto${active === 'family' ? ' del hogar' : ''}`"
+                        class="fixed right-4 bottom-[calc(80px+env(safe-area-inset-bottom))] z-10 flex min-h-13 items-center gap-1.5 rounded-full bg-ink px-5 font-extrabold text-paper shadow-lg hover:bg-ink/85 md:static md:min-h-11 md:shadow-none"
                     >
-                    <span class="hidden lg:inline">{{ user.name }}</span>
-                </Link>
+                        <span aria-hidden="true" class="text-2xl leading-none">+</span>Gasto
+                    </Link>
+                    <Link
+                        v-if="user"
+                        href="/profile"
+                        :aria-label="`${user.name}, tu perfil y colores`"
+                        class="flex min-h-11 items-center gap-2.5 font-semibold"
+                    >
+                        <span
+                            aria-hidden="true"
+                            class="avatar grid size-[38px] place-items-center rounded-full font-extrabold text-onspace shadow-[0_0_0_2px_var(--color-ink)]"
+                            >{{ user.name.charAt(0).toUpperCase() }}</span
+                        >
+                        <span class="hidden lg:inline">{{ user.name }}</span>
+                    </Link>
+                </div>
             </div>
             <div class="container-page flex items-end gap-1.5">
                 <div role="group" aria-label="Espacio" class="flex gap-1.5">
@@ -154,7 +166,14 @@ const sections = computed<{ key: NavSection; label: string; href: string }[]>(()
                 </p>
             </div>
         </div>
-        <main class="container-page flex-1 pb-[calc(100px+env(safe-area-inset-bottom))] md:pb-18">
+        <main
+            class="container-page flex-1 md:pb-18"
+            :class="
+                canRecord
+                    ? 'pb-[calc(150px+env(safe-area-inset-bottom))]'
+                    : 'pb-[calc(100px+env(safe-area-inset-bottom))]'
+            "
+        >
             <slot />
         </main>
     </div>
