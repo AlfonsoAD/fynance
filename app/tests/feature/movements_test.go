@@ -221,3 +221,66 @@ func TestFamilyMovementPermissions(t *testing.T) {
 	client.ActingAs(&alice).Post(home+"/movements/"+id+"/cancel", url.Values{"key": {uuid.New().String()}}).AssertValid()
 	s.balances(map[string]string{"Fondo": "500.00"})
 }
+
+func TestShortcutsComeFromWhatThisPersonRepeats(t *testing.T) {
+	client := tests.New(t)
+	alice, bob := register(t, client, "Alice"), register(t, client, "Bob")
+	home := family(t, client, alice)
+	join(t, client, home, alice, bob, "member")
+	client.ActingAs(&alice).Post(home+"/accounts", account("Fondo", "cash", "500")).AssertValid()
+	s := ledgerSpace{t: t, client: client, user: alice, path: home, id: uuid.MustParse(strings.TrimPrefix(home, "/w/"))}
+	spend := func(user models.User, category, memo string) {
+		t.Helper()
+		form := s.form("expense", "10", "Fondo", category, "")
+		form.Set("memo", memo)
+		client.ActingAs(&user).Post(home+"/movements", form).AssertValid()
+	}
+	shortcuts := func(user models.User) movements.Shortcuts {
+		t.Helper()
+		list, err := movements.FormShortcuts(client.Context(), user.ID, s.id, movements.Expense)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return list
+	}
+	spend(alice, "Luz", "Recibo")
+	if got := shortcuts(alice); len(got.Frequent) != 0 || len(got.Notes) != 1 {
+		t.Fatalf("one expense isn't a habit yet: %+v", got)
+	}
+	spend(alice, "Luz", "Recibo")
+	spend(alice, "Despensa", "")
+	got := shortcuts(alice)
+	if len(got.Frequent) != 1 || got.Frequent[0].CategoryID.String() != s.idOf("Luz") || got.Frequent[0].AccountID.String() != s.idOf("Fondo") {
+		t.Errorf("frequent %+v, want only Luz with Fondo", got.Frequent)
+	}
+	if len(got.Notes) != 1 || got.Notes[0].Text != "Recibo" {
+		t.Errorf("notes %+v, want Recibo once", got.Notes)
+	}
+	if other := shortcuts(bob); len(other.Frequent)+len(other.Notes) != 0 {
+		t.Errorf("Bob is offered what Alice recorded: %+v", other)
+	}
+
+	id := s.list(movements.Filter{Search: "Luz"})[0].ID.String()
+	client.ActingAs(&alice).Post(home+"/movements/"+id+"/cancel", url.Values{"key": {uuid.New().String()}}).AssertValid()
+	if got := shortcuts(alice); len(got.Frequent) != 0 {
+		t.Errorf("canceled expenses still count: %+v", got.Frequent)
+	}
+}
+
+func TestRepeatingAndRecordingAnother(t *testing.T) {
+	s := personalSpace(t)
+	as := s.client.ActingAs(&s.user)
+	form := s.form("expense", "80", "Banco", "Despensa", "")
+	yesterday := calendar.Today(s.client.Context()).AddDays(-1).String()
+	form.Set("date", yesterday)
+	form.Set("another", "1")
+	as.Post(s.path+"/movements", form).AssertRedirect(s.path + "/movements/create?date=" + yesterday + "&type=expense")
+
+	id := s.list(movements.Filter{Direction: "out"})[0].ID.String()
+	as.Get(s.path+"/movements/create?repeat="+id).AssertOK().AssertProp("type", "expense").AssertProp("repeated.id", id).AssertProp("original", nil)
+	opening := s.list(movements.Filter{Search: "Saldo inicial"})[0].ID.String()
+	as.Get(s.path + "/movements/create?repeat=" + opening).AssertNotFound()
+
+	other := register(t, s.client, "Bob")
+	s.client.ActingAs(&other).Get(space(t, s.client, other, "personal") + "/movements/create?repeat=" + id).AssertNotFound()
+}

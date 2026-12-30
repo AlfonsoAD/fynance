@@ -17,9 +17,10 @@ test('warns about limits without blocking the expense', async ({ page, home }) =
     await amount(page).fill('350');
     await see(page, 'Con este gasto, Despensa supera su presupuesto por $50.00.');
     await fits(page);
+    await option(page, 'Otro día').check();
     await page.getByLabel('Fecha').fill(day(-40));
     await missing(page, 'supera su presupuesto');
-    await page.getByLabel('Fecha').fill(day(0));
+    await option(page, 'Hoy').check();
     await button(page, 'Guardar en Personal').click();
     await page.waitForURL(home);
     await see(page, 'Necesita tu atención', 'Despensa superó su presupuesto por $50.00');

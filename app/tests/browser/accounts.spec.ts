@@ -30,8 +30,7 @@ test('rejects bad amounts, repeated names, and archiving with money', async ({ p
     await page.goto(`${home}/accounts`);
     await page.getByLabel('Nombre corto').fill('nu');
     await page.getByLabel(/¿Cuánto/).fill('abc');
-    await button(page, 'Agregar cuenta').click();
-    await see(page, 'Escribe cuánto hay.');
+    await expect(page.getByLabel(/¿Cuánto/)).toHaveValue('');
     await page.getByLabel(/¿Cuánto/).fill('1');
     await button(page, 'Agregar cuenta').click();
     await see(page, 'Ya tienes otra con ese nombre.');

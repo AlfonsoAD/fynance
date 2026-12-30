@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
+import MoneyInput from '@/components/MoneyInput.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { monthLabel } from '@/lib/dates';
 import { formatMoney, parseMoney, sumMoney } from '@/lib/money';
+import { editableAmount } from '@/lib/moneyForm';
 import type { Workspace } from '@/types';
 
 interface Detail {
@@ -83,7 +85,6 @@ const invalid = reactive<Record<string, boolean>>({});
 const drafts = reactive<Record<string, Draft[]>>({});
 let lastKey = 0;
 const isZero = (amount: string) => /^-?0+(\.0+)?$/.test(amount);
-const editable = (amount: string | null) => (amount === null ? '' : formatMoney(amount).slice(1).replace(/\.00$/, ''));
 const draftTotal = (line: Line) => formatMoney(sumMoney(drafts[line.id]!.map((d) => parseMoney(d.limit) ?? '0.00')));
 const suggestions = (line: Line) =>
     line.detailed
@@ -106,7 +107,7 @@ function addDetail(line: Line, from?: Scheduled) {
         key: ++lastKey,
         id: from?.concept_id ?? '',
         name: from?.name ?? '',
-        limit: from ? editable(from.amount) : first ? (limits[line.id] ?? '') : '',
+        limit: from ? editableAmount(from.amount) : first ? (limits[line.id] ?? '') : '',
         schedule: from?.id ?? '',
         error: '',
     });
@@ -131,14 +132,14 @@ const error = computed(() => Object.values(form.errors)[0]);
 
 function edit(source: 'limit' | 'previous') {
     for (const line of props.budget.lines) {
-        limits[line.id] = editable(line[source]);
+        limits[line.id] = editableAmount(line[source]);
         drafts[line.id] = line.details
             .filter((d) => d[source] !== null)
             .map((d) => ({
                 key: ++lastKey,
                 id: d.id,
                 name: d.name,
-                limit: editable(d[source]),
+                limit: editableAmount(d[source]),
                 schedule: '',
                 error: '',
             }));
@@ -214,13 +215,11 @@ function save() {
                         <span v-if="drafts[line.id]?.length" class="font-extrabold tabular-nums">{{
                             draftTotal(line)
                         }}</span>
-                        <input
+                        <MoneyInput
                             v-else
                             :id="`limit-${line.id}`"
                             v-model="limits[line.id]"
                             class="field w-36 text-right tabular-nums"
-                            inputmode="decimal"
-                            autocomplete="off"
                             placeholder="Sin límite"
                             :aria-invalid="invalid[line.id]"
                             @input="invalid[line.id] = false"
@@ -249,11 +248,9 @@ function save() {
                                     :aria-describedby="d.error ? `detail-error-${d.key}` : undefined"
                                     @input="d.error = ''"
                                 />
-                                <input
+                                <MoneyInput
                                     v-model="d.limit"
                                     class="field w-26 text-right tabular-nums sm:w-36"
-                                    inputmode="decimal"
-                                    autocomplete="off"
                                     placeholder="Monto"
                                     :aria-label="`Monto de ${d.name || 'este detalle'}`"
                                     :aria-invalid="!!d.error"

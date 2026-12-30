@@ -10,13 +10,19 @@ test('compares limits with net spending', async ({ page, home }) => {
     await button(page, 'Hacer presupuesto').click();
     const limit = (name: string) => page.getByRole('textbox', { name, exact: true });
     await limit('Despensa').fill('1,000');
-    await limit('Comida').fill('abc');
+    await limit('Comida').fill('-50');
     await button(page, 'Guardar presupuesto').click();
     await see(page, 'Revisa el monto');
     await limit('Comida').fill('200');
     await fits(page);
     await button(page, 'Guardar presupuesto').click();
     await see(page, 'Quedan $750.00', '$950');
+
+    await button(page, 'Cambiar presupuesto').click();
+    await limit('Despensa').press('End');
+    await page.keyboard.type('5');
+    await expect(limit('Despensa')).toHaveValue('10,000.05');
+    await button(page, 'Cancelar').click();
 
     await page.goto(`${home}/plan`);
     await see(page, 'Quedan $950.00');
@@ -41,7 +47,7 @@ test('compares limits with net spending', async ({ page, home }) => {
     await fits(page);
     await page.locator('nav[aria-label=Mes] a').last().click();
     await page.getByRole('button', { name: /^Empezar con el de/ }).click();
-    await expect(limit('Despensa')).toHaveValue('1,000');
+    await expect(limit('Despensa')).toHaveValue('1,000.00');
 });
 
 test('splits a category into details', async ({ page, home }) => {
@@ -60,7 +66,7 @@ test('splits a category into details', async ({ page, home }) => {
     await names.fill('ChatGPT');
     await page.getByLabel('Monto de ChatGPT').fill('400');
     await page.getByRole('button', { name: /^Añadir Claude/ }).click();
-    await expect(page.getByLabel('Monto de Claude')).toHaveValue('200');
+    await expect(page.getByLabel('Monto de Claude')).toHaveValue('200.00');
     await see(page, '$600.00');
     await add.click();
     await names.last().fill('chatgpt');

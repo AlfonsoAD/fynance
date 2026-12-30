@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue';
 import AmountField from '@/components/AmountField.vue';
 import ChoiceGroup from '@/components/ChoiceGroup.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import RecentDate from '@/components/RecentDate.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -126,8 +127,7 @@ function submit() {
                     v-if="isDollars"
                     v-model="dollars"
                     label="¿Cuántos dólares cubrió?"
-                    inputmode="decimal"
-                    autocomplete="off"
+                    money
                     :error="form.errors.total"
                 />
                 <ChoiceGroup
@@ -144,8 +144,7 @@ function submit() {
                     v-if="split === 'known'"
                     v-model="interest"
                     :label="`Intereses y comisiones, en ${isDollars ? 'dólares' : 'pesos'}`"
-                    inputmode="decimal"
-                    autocomplete="off"
+                    money
                     hint="Viene en tu estado de cuenta."
                     :error="form.errors.interest"
                 />
@@ -177,15 +176,7 @@ function submit() {
                         Esa cuota no se paga
                     </button>
                 </div>
-                <TextField
-                    v-model="form.date"
-                    label="Fecha"
-                    type="date"
-                    :min="d.started_on"
-                    :max="today"
-                    required
-                    :error="form.errors.date"
-                />
+                <RecentDate v-model="form.date" :min="d.started_on" :today="today" :error="form.errors.date" />
                 <SaveBar
                     label="Registrar pago"
                     :processing="form.processing"

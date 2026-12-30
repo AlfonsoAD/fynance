@@ -10,7 +10,7 @@ export function useMoneyForm<T extends { amount: string }>(form: InertiaForm<T>,
     const failure = ref('');
     watch(amount, () => (form.clearErrors as (field: string) => void)('amount'));
 
-    function send(method: 'post' | 'put', url: string): boolean {
+    function send(method: 'post' | 'put', url: string, options: { preserveState?: 'errors' } = {}): boolean {
         if (form.processing) return true;
         form.clearErrors();
         failure.value = '';
@@ -31,7 +31,7 @@ export function useMoneyForm<T extends { amount: string }>(form: InertiaForm<T>,
             failure.value = 'No sabemos si se guardó. Vuelve a intentarlo: no se registrará dos veces.';
             return false;
         };
-        form.submit(method, url, { onNetworkError: unknown, onHttpException: unknown });
+        form.submit(method, url, { ...options, onNetworkError: unknown, onHttpException: unknown });
         return true;
     }
 

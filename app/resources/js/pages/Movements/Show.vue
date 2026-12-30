@@ -62,6 +62,9 @@ const refundUrl = computed(() => {
     const m = props.movement;
     return `${base}/movements/create?type=refund&category=${m.debit_id}&account=${m.credit_id}&amount=${m.amount}${m.concept_id ? `&concept=${m.concept_id}` : ''}${m.goal_id ? `&goal=${m.goal_id}` : ''}`;
 });
+const canRepeat = computed(
+    () => !props.movement.canceled && ['expense', 'income', 'transfer', 'card_payment'].includes(props.movement.kind),
+);
 const cancel = () => form.post(`${base}/movements/${props.movement.id}/cancel`, { preserveScroll: true });
 </script>
 
@@ -100,10 +103,21 @@ const cancel = () => form.post(`${base}/movements/${props.movement.id}/cancel`, 
             <Link v-if="movement.debt_id" :href="`${base}/debts/${movement.debt_id}`" class="link mt-3"
                 >Ver la deuda o el préstamo</Link
             >
-            <div v-if="canChange" class="mt-3 flex flex-wrap gap-x-7">
-                <Link :href="`${base}/movements/${movement.id}/edit`" class="link">Corregir</Link>
-                <Link v-if="movement.kind === 'expense'" :href="refundUrl" class="link">Me devolvieron dinero</Link>
-                <button type="button" class="link text-out" :disabled="form.processing" @click="dialog?.open()">
+            <div v-if="canChange || canRepeat" class="mt-3 flex flex-wrap gap-x-7">
+                <Link v-if="canRepeat" :href="`${base}/movements/create?repeat=${movement.id}`" class="link"
+                    >Repetir</Link
+                >
+                <Link v-if="canChange" :href="`${base}/movements/${movement.id}/edit`" class="link">Corregir</Link>
+                <Link v-if="canChange && movement.kind === 'expense'" :href="refundUrl" class="link"
+                    >Me devolvieron dinero</Link
+                >
+                <button
+                    v-if="canChange"
+                    type="button"
+                    class="link text-out"
+                    :disabled="form.processing"
+                    @click="dialog?.open()"
+                >
                     Anular
                 </button>
             </div>
