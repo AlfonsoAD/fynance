@@ -62,15 +62,29 @@ test('shows a notification that arrives with the app closed', async ({ page, hom
     // A message sent while the worker is still activating can get lost. Real devices subscribe after that.
     const workerState = () => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state);
     await expect.poll(workerState).toBe('activated');
+    // Chrome on Linux can drop a notification if getNotifications runs while it is still being shown.
+    const worker = context.serviceWorkers()[0];
+    await worker.evaluate(() => {
+        const { registration } = self as unknown as { registration: ServiceWorkerRegistration };
+        const show = registration.showNotification.bind(registration);
+        const shown = new Promise<void>((resolve, reject) => {
+            registration.showNotification = (...args) => {
+                const showing = show(...args);
+                showing.then(resolve, reject);
+                return showing;
+            };
+        });
+        Object.assign(self, { shown });
+    });
     await cdp.send('ServiceWorker.deliverPushMessage', {
         origin,
         registrationId,
         data: JSON.stringify({ title: 'Mañana vence: Luz', body: 'Hoy te toca: Trastes', url: '/', tag: 'daily' }),
     });
-    const shown = () =>
-        page.evaluate(async () => {
-            const registration = await navigator.serviceWorker.ready;
-            return (await registration.getNotifications()).map((n) => `${n.title} | ${n.body}`);
-        });
-    await expect.poll(shown).toEqual(['Mañana vence: Luz | Hoy te toca: Trastes']);
+    await worker.evaluate(() => (self as unknown as { shown: Promise<void> }).shown);
+    const notifications = await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready;
+        return (await registration.getNotifications()).map((n) => `${n.title} | ${n.body}`);
+    });
+    expect(notifications).toEqual(['Mañana vence: Luz | Hoy te toca: Trastes']);
 });
