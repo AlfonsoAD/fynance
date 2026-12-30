@@ -75,6 +75,12 @@
     .btn-secondary {
         @apply flex min-h-[52px] w-full items-center justify-center rounded-lg border-2 border-ink px-4 py-2 font-extrabold hover:bg-wash disabled:cursor-progress disabled:opacity-60;
     }
+    .btn-key {
+        @apply min-h-[50px] min-w-[58px] shrink-0 cursor-pointer rounded-md border border-ink px-4 font-extrabold hover:bg-ink/10;
+    }
+    .btn-chip {
+        @apply min-h-11 cursor-pointer rounded-md border border-control px-3.5 py-2 text-left font-semibold wrap-anywhere hover:bg-wash aria-pressed:border-ink aria-pressed:bg-space aria-pressed:text-onspace;
+    }
     .btn-danger {
         @apply bg-out hover:bg-out/85;
     }

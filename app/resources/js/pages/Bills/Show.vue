@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import AmountField from '@/components/AmountField.vue';
 import ChoiceGroup from '@/components/ChoiceGroup.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import RecentDate from '@/components/RecentDate.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -175,8 +176,7 @@ function submit() {
                     v-if="isDollars"
                     v-model="dollars"
                     label="¿Cuántos dólares cubriste?"
-                    inputmode="decimal"
-                    autocomplete="off"
+                    money
                     :hint="`Faltan ${inCurrency(o.remaining, o.currency)}.`"
                     :error="errors.applied"
                 />
@@ -196,15 +196,7 @@ function submit() {
                     :options="[{ value: '', label: 'No' }, ...goals]"
                     :error="errors.goal"
                 />
-                <TextField
-                    v-if="mode === 'pay'"
-                    v-model="form.date"
-                    label="Fecha"
-                    type="date"
-                    :max="today"
-                    required
-                    :error="errors.date"
-                />
+                <RecentDate v-if="mode === 'pay'" v-model="form.date" :today="today" :error="errors.date" />
                 <button
                     v-if="canManage && !payments.length"
                     type="button"

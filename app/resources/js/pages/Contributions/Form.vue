@@ -3,6 +3,7 @@ import { Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AmountField from '@/components/AmountField.vue';
 import ChoiceGroup from '@/components/ChoiceGroup.vue';
+import RecentDate from '@/components/RecentDate.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -114,14 +115,7 @@ function submit() {
                 />
             </div>
             <div class="mt-6 max-md:pb-6">
-                <TextField
-                    v-model="form.date"
-                    label="Fecha"
-                    type="date"
-                    :max="today"
-                    required
-                    :error="form.errors.date"
-                />
+                <RecentDate v-model="form.date" :today="today" :error="form.errors.date" />
                 <p v-if="summary" class="mt-5">{{ summary }}</p>
                 <SaveBar
                     :label="received ? 'Registrar aportación' : 'Aportar'"

@@ -96,10 +96,8 @@ function submit() {
                     <TextField
                         v-model="amount"
                         :label="isCredit ? '¿Cuánto debes hoy?' : '¿Cuánto hay hoy?'"
-                        inputmode="decimal"
-                        autocomplete="off"
+                        money
                         required
-                        placeholder="0.00"
                         hint="En pesos. Revísalo en tu banco o cuenta el efectivo."
                         :error="form.errors.balance"
                     />

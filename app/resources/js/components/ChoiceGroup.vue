@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useId } from 'vue';
 
-defineProps<{ label: string; options: { value: string; label: string }[]; error?: string }>();
+defineProps<{ label: string; options: { value: string; label: string }[]; error?: string; inline?: boolean }>();
 const model = defineModel<string>({ required: true });
 const name = useId();
 </script>
@@ -9,7 +9,10 @@ const name = useId();
 <template>
     <fieldset>
         <legend class="mb-2 font-extrabold">{{ label }}</legend>
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-2">
+        <div
+            class="grid gap-2"
+            :class="inline ? 'grid-flow-col auto-cols-fr' : 'grid-cols-[repeat(auto-fill,minmax(148px,1fr))]'"
+        >
             <label
                 v-for="option in options"
                 :key="option.value"

@@ -144,10 +144,8 @@ function saveStatement() {
                         <TextField
                             v-model="amount"
                             label="Pago para no generar intereses"
-                            inputmode="decimal"
-                            autocomplete="off"
+                            money
                             required
-                            placeholder="0.00"
                             :hint="
                                 status === 'unknown'
                                     ? `Está en tu estado de cuenta del ${dayMonth(cycle.closed_on)}. Si ya pagaste una parte antes de usar la app, réstala.`

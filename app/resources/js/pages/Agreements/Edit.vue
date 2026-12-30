@@ -3,6 +3,7 @@ import { router, useForm } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import ChoiceGroup from '@/components/ChoiceGroup.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import MoneyInput from '@/components/MoneyInput.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -95,22 +96,13 @@ function save() {
         <form class="columns" @input="problem = ''" @submit.prevent="save">
             <div class="grid gap-6 pt-6">
                 <ChoiceGroup v-model="form.method" label="¿Cómo se reparten?" :options="methods" />
-                <TextField
-                    v-if="form.method === 'equal'"
-                    v-model="same"
-                    label="¿Cuánto pone cada quien?"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    placeholder="0.00"
-                />
+                <TextField v-if="form.method === 'equal'" v-model="same" label="¿Cuánto pone cada quien?" money />
                 <template v-else>
                     <TextField
                         v-if="form.method === 'weighted'"
                         v-model="total"
                         label="¿Cuánto juntan entre todos?"
-                        inputmode="decimal"
-                        autocomplete="off"
-                        placeholder="0.00"
+                        money
                     />
                     <fieldset>
                         <legend class="font-extrabold">
@@ -141,13 +133,11 @@ function save() {
                                 inputmode="numeric"
                                 autocomplete="off"
                             />
-                            <input
+                            <MoneyInput
                                 v-else
                                 :id="`share-${m.id}`"
                                 v-model="amounts[m.id]"
                                 class="field w-36 text-right tabular-nums"
-                                inputmode="decimal"
-                                autocomplete="off"
                                 placeholder="0.00"
                             />
                         </div>

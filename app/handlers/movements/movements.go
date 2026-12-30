@@ -2,6 +2,7 @@ package movements
 
 import (
 	"errors"
+	"net/url"
 	"slices"
 	"uuid"
 
@@ -35,6 +36,7 @@ type movementForm struct {
 	To       string          `json:"to"`
 	Date     date.Date       `json:"date"`
 	Memo     string          `json:"memo"`
+	Another  bool            `json:"another"`
 }
 
 func (f *movementForm) Rules() validation.Rules {
@@ -106,11 +108,26 @@ func Create(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if id := r.URL.Query().Get("repeat"); id != "" {
+		return repeat(r, w, id)
+	}
 	kind := r.URL.Query().Get("type")
 	if !slices.Contains([]string{movements.Income, movements.Transfer, movements.Refund}, kind) {
 		kind = movements.Expense
 	}
-	return renderForm(r, w, kind, nil)
+	return renderForm(r, w, kind, nil, nil)
+}
+
+// repeat opens a new movement filled in like an earlier one.
+func repeat(r *web.Request, w workspaces.Workspace, id string) *web.Response {
+	m, err := movements.Find(r, w.ID, parseID(id))
+	if err != nil {
+		return web.Fail(err)
+	}
+	if m.Type() == "" {
+		return web.Abort(404)
+	}
+	return renderForm(r, w, m.Type(), nil, &m)
 }
 
 func Store(r *web.Request) *web.Response {
@@ -127,6 +144,10 @@ func Store(r *web.Request) *web.Response {
 		return fail(r, err)
 	}
 	inertia.Flash(r, "recorded", map[string]any{"id": id, "action": "recorded"})
+	if form.Another {
+		next := url.Values{"type": {form.Type}, "date": {form.Date.String()}}
+		return web.Redirect("/w/" + w.ID.String() + "/movements/create?" + next.Encode())
+	}
 	return web.Redirect("/w/" + w.ID.String())
 }
 
@@ -148,7 +169,7 @@ func Edit(r *web.Request) *web.Response {
 	if m.Canceled {
 		return web.Redirect("/w/" + w.ID.String() + "/movements/" + m.ID.String())
 	}
-	return renderForm(r, w, m.Type(), &m)
+	return renderForm(r, w, m.Type(), &m, nil)
 }
 
 func Update(r *web.Request) *web.Response {
@@ -184,8 +205,12 @@ func Cancel(r *web.Request) *web.Response {
 	return web.Redirect("/w/" + w.ID.String() + "/movements/" + m.ID.String())
 }
 
-func renderForm(r *web.Request, w workspaces.Workspace, kind string, original *movements.Movement) *web.Response {
+func renderForm(r *web.Request, w workspaces.Workspace, kind string, original, repeated *movements.Movement) *web.Response {
 	options, err := movements.FormOptions(r, models.CurrentUser(r).ID, w.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	shortcuts, err := movements.FormShortcuts(r, models.CurrentUser(r).ID, w.ID, kind)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -197,7 +222,7 @@ func renderForm(r *web.Request, w workspaces.Workspace, kind string, original *m
 	}
 	return inertia.Render("Movements/Form", inertia.Props{
 		"budgetLeft": left,
-		"workspace":  w, "type": kind, "options": options, "original": original, "today": calendar.Today(r), "requestKey": uuid.New(),
+		"workspace":  w, "type": kind, "options": options, "shortcuts": shortcuts, "original": original, "repeated": repeated, "today": calendar.Today(r), "requestKey": uuid.New(),
 	})
 }
 

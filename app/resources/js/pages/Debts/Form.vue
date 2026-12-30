@@ -136,8 +136,7 @@ function submit() {
                             v-if="needsPesos"
                             v-model="pesos"
                             :label="isOwed ? '¿Cuántos pesos entraron?' : '¿Cuántos pesos salieron?'"
-                            inputmode="decimal"
-                            autocomplete="off"
+                            money
                             :error="form.errors.pesos"
                         />
                     </template>
@@ -166,8 +165,7 @@ function submit() {
                         <TextField
                             v-model="installment"
                             :label="`¿De cuánto es la cuota, en ${form.currency === 'MXN' ? 'pesos' : 'dólares'}?`"
-                            inputmode="decimal"
-                            autocomplete="off"
+                            money
                             hint="Completa, con intereses."
                             :error="form.errors.installment_amount"
                         />

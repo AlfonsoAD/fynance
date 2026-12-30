@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import AmountField from '@/components/AmountField.vue';
 import ChoiceGroup from '@/components/ChoiceGroup.vue';
+import RecentDate from '@/components/RecentDate.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import TextField from '@/components/TextField.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -30,7 +31,12 @@ const props = defineProps<{
         last_used: string | null;
     };
     budgetLeft: Record<string, string>;
+    shortcuts: {
+        frequent: { category_id: string; concept_id: string | null; account_id: string }[];
+        notes: { category_id: string; text: string }[];
+    };
     original: Movement | null;
+    repeated: Movement | null;
     today: string;
     requestKey: string;
 }>();
@@ -82,32 +88,44 @@ const categories = toChoices(
 
 const moneyIn = props.type === 'income' || props.type === 'refund';
 const original = props.original;
+const source = original ?? props.repeated;
 const known = (list: { value: string }[], id?: string | null) => (id && list.some((o) => o.value === id) ? id : '');
 const initialCategory = known(
     categories,
-    original ? (moneyIn ? original.credit_id : original.debit_id) : preset.get('category'),
+    source ? (moneyIn ? source.credit_id : source.debit_id) : preset.get('category'),
 );
+
+function knownConcept(id?: string | null) {
+    return props.options.concepts.some((c) => c.id === id) ? id! : '';
+}
+
+// Several receipts of one day are usually recorded together.
+function presetDate() {
+    const date = preset.get('date') ?? '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= props.today ? date : props.today;
+}
 
 const amountField = ref<InstanceType<typeof AmountField>>();
 const showAll = ref(categories.findIndex((c) => c.value === initialCategory) > 4);
-const showDetails = ref(!!original?.memo);
+const showDetails = ref(!!source?.memo);
 const form = useForm({
     key: props.requestKey,
     type: props.type,
     amount: '',
-    account: original
-        ? known(sources, moneyIn ? original.debit_id : original.credit_id)
-        : known(sources, preset.get('account')) || known(sources, props.options.last_used) || (sources[0]?.value ?? ''),
+    account:
+        known(sources, source ? (moneyIn ? source.debit_id : source.credit_id) : preset.get('account')) ||
+        (original ? '' : known(sources, props.options.last_used) || (sources[0]?.value ?? '')),
     category: initialCategory,
-    concept: original?.concept_id ?? preset.get('concept') ?? '',
+    concept: original?.concept_id ?? knownConcept(props.repeated?.concept_id ?? preset.get('concept')),
     goal: (original ? original.goal_id : preset.get('goal')) ?? '',
-    to: known(targets, original?.debit_id ?? preset.get('to')),
-    date: original?.occurred_on ?? props.today,
-    memo: original?.memo ?? '',
+    to: known(targets, source?.debit_id ?? preset.get('to')),
+    date: original?.occurred_on ?? presetDate(),
+    memo: source?.memo ?? '',
+    another: false,
 });
 const { amount, failure, send } = useMoneyForm(
     form,
-    editableAmount(original?.amount ?? parseMoney(preset.get('amount') ?? '')),
+    editableAmount(source?.amount ?? parseMoney(preset.get('amount') ?? '')),
 );
 const goalQuestion = {
     expense: '¿Usas dinero de una meta?',
@@ -138,6 +156,37 @@ function goalChoices() {
 
 const visibleCategories = computed(() => (showAll.value ? categories : categories.slice(0, 5)));
 const concepts = computed(() => conceptChoices(props.options.concepts, form.category, original));
+const labelOf = (list: { value: string; label: string }[], id: string) => list.find((o) => o.value === id)?.label;
+const frequent = original
+    ? []
+    : props.shortcuts.frequent
+          .filter((f) => known(categories, f.category_id) && known(sources, f.account_id))
+          .map((f) => ({
+              category: f.category_id,
+              concept: f.concept_id ?? '',
+              account: f.account_id,
+              label: `${props.options.concepts.find((c) => c.id === f.concept_id)?.name ?? labelOf(categories, f.category_id)} · ${labelOf(sources, f.account_id)}`,
+          }));
+type Frequent = (typeof frequent)[number];
+const isPicked = (f: Frequent) =>
+    f.category === form.category && f.concept === form.concept && f.account === form.account;
+
+async function pick(f: Frequent) {
+    form.category = f.category;
+    form.account = f.account;
+    if (categories.findIndex((c) => c.value === f.category) > 4) showAll.value = true;
+    await nextTick(); // changing the category clears its detail first
+    form.concept = f.concept;
+    if (!amount.value) amountField.value?.focus();
+}
+
+const simple = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+const notes = computed(() => {
+    const typed = simple(form.memo);
+    return props.shortcuts.notes
+        .filter((n) => n.category_id === form.category && simple(n.text).includes(typed) && simple(n.text) !== typed)
+        .slice(0, 4);
+});
 const overBudget = computed(() => {
     const left = props.budgetLeft[form.category];
     const spending = parseMoney(amount.value);
@@ -168,8 +217,12 @@ watch(
     () => form.clearErrors('category', 'account', 'to', 'goal'),
 );
 
-function submit() {
-    const sent = send(original ? 'put' : 'post', original ? `${base}/movements/${original.id}` : `${base}/movements`);
+function submit(event: Event) {
+    form.another = (event as SubmitEvent).submitter?.id === 'another';
+    // The next movement needs a new form and a new key, or it would count as the same one.
+    const sent = send(original ? 'put' : 'post', original ? `${base}/movements/${original.id}` : `${base}/movements`, {
+        preserveState: 'errors',
+    });
     if (!sent) amountField.value?.focus();
 }
 </script>
@@ -202,6 +255,21 @@ function submit() {
         </div>
         <form v-else id="movement" class="columns" @submit.prevent="submit">
             <div>
+                <div v-if="frequent.length" role="group" aria-labelledby="frequent" class="mt-6">
+                    <p id="frequent" class="mb-2 font-extrabold">Lo de siempre</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            v-for="f in frequent"
+                            :key="f.label"
+                            type="button"
+                            class="btn-chip"
+                            :aria-pressed="isPicked(f)"
+                            @click="pick(f)"
+                        >
+                            {{ f.label }}
+                        </button>
+                    </div>
+                </div>
                 <div v-if="type !== 'transfer'" class="mt-6">
                     <ChoiceGroup
                         v-model="form.category"
@@ -252,16 +320,25 @@ function submit() {
                     :options="goals"
                     :error="form.errors.goal"
                 />
-                <TextField
-                    v-model="form.date"
-                    label="Fecha"
-                    type="date"
-                    :max="today"
-                    required
-                    :error="form.errors.date"
-                />
+                <RecentDate v-model="form.date" :today="today" :error="form.errors.date" />
                 <div v-if="showDetails" class="mt-6">
                     <TextField v-model="form.memo" label="Nota" maxlength="200" autofocus :error="form.errors.memo" />
+                    <div
+                        v-if="notes.length"
+                        role="group"
+                        aria-label="Notas que ya usaste"
+                        class="mt-2 flex flex-wrap gap-2"
+                    >
+                        <button
+                            v-for="n in notes"
+                            :key="n.text"
+                            type="button"
+                            class="btn-chip"
+                            @click="form.memo = n.text"
+                        >
+                            {{ n.text }}
+                        </button>
+                    </div>
                 </div>
                 <button v-else type="button" class="link mt-2" @click="showDetails = true">Añadir una nota</button>
                 <SaveBar
@@ -269,6 +346,10 @@ function submit() {
                     :processing="form.processing"
                     :error="failure || movementError"
                 />
+                <!-- After the main button, so Enter keeps saving just one. -->
+                <button v-if="!original" id="another" class="btn-secondary mt-4 md:mt-2" :disabled="form.processing">
+                    Guardar y agregar otro
+                </button>
             </div>
         </form>
     </AppLayout>

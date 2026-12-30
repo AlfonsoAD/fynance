@@ -25,6 +25,18 @@ export const subtractMoney = (a: string, b: string) => fromCents(cents(a) - cent
 
 export const sumMoney = (amounts: string[]) => fromCents(amounts.reduce((total, a) => total + cents(a), 0n));
 
+export const plainMoney = (amount: string) => formatMoney(amount).replace('$', '').replace('−', '-');
+
+// Digits fill in from the cents: 1, 12 and 1250 read 0.01, 0.12 and 12.50. More digits than an amount holds give null.
+export function typedMoney(text: string): string | null {
+    if (text === '' || text === '-') return text;
+    const digits = text.replace(/\D/g, '').replace(/^0+/, '');
+    if (digits.length > 11) return null;
+    return `${text.startsWith('-') ? '-' : ''}${plainMoney(fromCents(BigInt(digits || '0')))}`;
+}
+
+export const addZeros = (text: string) => (text ? (typedMoney(`${text}00`) ?? text) : text);
+
 function fromCents(value: bigint): string {
     const digits = String(value < 0n ? -value : value).padStart(3, '0');
     return `${value < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
