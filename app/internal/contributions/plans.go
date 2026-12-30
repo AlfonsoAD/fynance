@@ -118,7 +118,7 @@ func closePlan(ctx context.Context, workspace uuid.UUID, from date.Date) error {
 	if _, err := db.SelectOne[uuid.UUID](ctx, `select id from workspaces where id = ? for update`, workspace); err != nil {
 		return err
 	}
-	if _, err := db.Exec(ctx, `select id from contribution_plans where workspace_id = ? and active_until is null for update`, workspace); err != nil {
+	if err := LockPlan(ctx, workspace); err != nil {
 		return err
 	}
 	if err := materialize(ctx, workspace, from.AddDays(-1)); err != nil {
@@ -146,6 +146,40 @@ func closePlan(ctx context.Context, workspace uuid.UUID, from date.Date) error {
 		}
 	}
 	return nil
+}
+
+// LockPlan comes before any change to who is a member, so dues are never created for someone who is leaving.
+func LockPlan(ctx context.Context, workspace uuid.UUID) error {
+	_, err := db.Select[uuid.UUID](ctx, `select id from contribution_plans where workspace_id = ? and active_until is null for update`, workspace)
+	return err
+}
+
+// Leave cancels what a member would owe from today on. Late dues stay, and money already applied to later ones becomes credit.
+// The caller holds the locks of the plan and the member.
+func Leave(ctx context.Context, workspace, member uuid.UUID) error {
+	today := calendar.Today(ctx)
+	if _, err := db.Exec(ctx, `update contribution_allocations a set reversed_at = now() from contribution_dues d
+		where d.id = a.due_id and d.workspace_id = ? and d.member_id = ? and d.due_on >= ? and a.reversed_at is null`, workspace, member, today); err != nil {
+		return err
+	}
+	if _, err := db.Exec(ctx, `update contribution_dues set cancelled_at = now()
+		where workspace_id = ? and member_id = ? and due_on >= ? and cancelled_at is null`, workspace, member, today); err != nil {
+		return err
+	}
+	return allocate(ctx, workspace, member)
+}
+
+// Return gives someone who is back in the current agreement the dues from today on that were already created for it.
+// The caller holds the locks of the plan and the member.
+func Return(ctx context.Context, workspace, member uuid.UUID) error {
+	if _, err := db.Exec(ctx, `insert into contribution_dues (workspace_id, plan_id, member_id, due_on, expected_amount)
+		select distinct p.workspace_id, p.id, s.member_id, d.due_on, s.amount from contribution_plans p
+		join contribution_plan_members s on s.plan_id = p.id join contribution_dues d on d.plan_id = p.id
+		where p.workspace_id = ? and p.active_until is null and s.member_id = ? and d.due_on >= ?
+		on conflict (plan_id, member_id, due_on) do update set cancelled_at = null`, workspace, member, calendar.Today(ctx)); err != nil {
+		return err
+	}
+	return allocate(ctx, workspace, member)
 }
 
 func resolve(a Agreement) ([]Share, error) {

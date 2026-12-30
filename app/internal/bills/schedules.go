@@ -138,6 +138,9 @@ func Update(ctx context.Context, workspace, id uuid.UUID, t Terms) error {
 		if err := dropFuture(ctx, workspace, id, today); err != nil {
 			return err
 		}
+		if err := moveKept(ctx, id, today, current.rule(), recurrence.Rule{Frequency: t.Frequency, Interval: t.Interval, Anchor: anchor}); err != nil {
+			return err
+		}
 		if _, err := db.Exec(ctx, `update scheduled_occurrences o set expected_amount = ?, currency = ?
 			where schedule_id = ? and due_on >= ? and cancelled_at is null
 			and not exists (select 1 from occurrence_payments p where p.occurrence_id = o.id and p.reversed_at is null)`,
@@ -222,6 +225,29 @@ func dropFuture(ctx context.Context, workspace, id uuid.UUID, from date.Date) er
 	_, err := db.Exec(ctx, `delete from scheduled_occurrences o where workspace_id = ? and schedule_id = ? and due_on >= ? and cancelled_at is null
 		and not exists (select 1 from occurrence_payments p where p.occurrence_id = o.id)`, workspace, id, from)
 	return err
+}
+
+// moveKept settles the dates that dropFuture keeps because they had a payment, now undone. The ones that left the schedule
+// are no longer owed, and the ones that come back to it are owed again. A skipped date that didn't move stays skipped.
+func moveKept(ctx context.Context, id uuid.UUID, today date.Date, before, after recurrence.Rule) error {
+	const unpaid = ` and not exists (select 1 from occurrence_payments p where p.occurrence_id = o.id and p.reversed_at is null)`
+	until := today.AddDays(horizonDays)
+	was, is := texts(before.Between(today, until)), texts(after.Between(today, until))
+	if _, err := db.Exec(ctx, `update scheduled_occurrences o set cancelled_at = null where schedule_id = ? and due_on >= ?
+		and cancelled_at is not null and due_on = any(?::text[]::date[]) and due_on <> all(?::text[]::date[])`+unpaid, id, today, is, was); err != nil {
+		return err
+	}
+	_, err := db.Exec(ctx, `update scheduled_occurrences o set cancelled_at = now() where schedule_id = ? and due_on >= ?
+		and cancelled_at is null and due_on <> all(?::text[]::date[])`+unpaid, id, today, is)
+	return err
+}
+
+func texts(dates []date.Date) []string {
+	out := make([]string, len(dates))
+	for i, d := range dates {
+		out[i] = d.String()
+	}
+	return out
 }
 
 func (t Terms) check(ctx context.Context, workspace uuid.UUID) error {

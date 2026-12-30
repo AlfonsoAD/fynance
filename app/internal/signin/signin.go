@@ -33,6 +33,10 @@ func Password(r *web.Request, email, password string) (*models.User, error) {
 	if err := Throttle(r, key, "email", rate.PerMinute(5)); err != nil {
 		return nil, err
 	}
+	// A success doesn't clear this one, or one known password would allow endless guesses on other accounts.
+	if err := Throttle(r, "login-network:"+r.IPNetwork(), "email", rate.PerMinute(60)); err != nil {
+		return nil, err
+	}
 	user, err := auth.Validate[models.User](r, email, password)
 	if err != nil {
 		return nil, err

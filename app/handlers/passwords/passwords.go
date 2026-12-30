@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/lang"
 	"go.laravel.com/mail"
+	"go.laravel.com/rate"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -64,11 +65,18 @@ func SendLink(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = auth.SendResetLinkWith(r, form.Email, func(ctx context.Context, user *models.User, link string) error {
-		return mail.To(user).Send(ctx, mails.ResetPassword{Name: user.Name, URL: link})
+	if err := signin.Throttle(r, "reset-network:"+r.IPNetwork(), "email", rate.PerMinute(5), rate.PerHour(20)); err != nil {
+		return web.Fail(err)
+	}
+	// Waiting for the mail provider would make the answer slower only when the account exists.
+	err = auth.SendResetLinkWith(r, form.Email, func(_ context.Context, user *models.User, link string) error {
+		r.Background(func(ctx context.Context) error {
+			return mail.To(user).Send(ctx, mails.ResetPassword{Name: user.Name, URL: link})
+		})
+		return nil
 	})
 	if err != nil {
-		slog.ErrorContext(r, "password reset email failed", "error", err)
+		slog.ErrorContext(r, "password reset link failed", "error", err)
 	}
 	inertia.Flash(r, "toast", lang.Get(r, "If that email has an account, we sent it a link."))
 	return web.Back()
