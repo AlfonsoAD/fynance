@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 	"uuid"
 
 	"go.laravel.com/date"
@@ -196,4 +197,40 @@ func TestWeightedAgreementAndTime(t *testing.T) {
 	if err := contributions.Agree(h.client.Context(), h.alice.ID, h.home.id, a); err != contributions.ErrMember {
 		t.Errorf("stranger: %v", err)
 	}
+}
+
+func TestLeavingStopsDuesUntilTheReturn(t *testing.T) {
+	h := newHousehold(t)
+	start := time.Date(2027, 1, 5, 18, 0, 0, 0, time.UTC)
+	h.client.TravelTo(start)
+	h.today = calendar.Today(h.client.Context())
+	h.agree(h.today, "100")
+	h.client.ActingAs(&h.bob).Post(h.home.path+"/contributions", h.gift("150")).AssertValid()
+	h.expect(h.bobID, "0.00", "50.00", "0.00")
+
+	leave := func() {
+		h.client.ActingAs(&h.alice).Delete(h.home.path + "/members/" + h.bobID.String()).AssertValid()
+	}
+	h.client.TravelTo(start.AddDate(0, 0, 1))
+	leave()
+	join(t, h.client, h.home.path, h.alice, h.bob, "member")
+	h.expect(h.bobID, "0.00", "50.00", "0.00")
+
+	leave()
+	h.client.TravelTo(start.AddDate(0, 6, 2))
+	if err := contributions.Refresh(h.client.Context(), h.home.id); err != nil {
+		t.Fatal(err)
+	}
+	join(t, h.client, h.home.path, h.alice, h.bob, "member")
+	h.expect(h.bobID, "0.00", "50.00", "0.00")
+}
+
+func TestContributionsOnlyGoToCashAccounts(t *testing.T) {
+	h := newHousehold(t)
+	h.home.t = t
+	loan := h.home.debt("Préstamo", "lent", "MXN", "500", nil)
+	gift := h.gift("100")
+	gift.Set("fund", loan.ID.String())
+	h.client.ActingAs(&h.bob).Post(h.home.path+"/contributions", gift).AssertInvalid("account")
+	h.client.AssertDatabaseCount("contributions", 0)
 }

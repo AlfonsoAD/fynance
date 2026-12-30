@@ -34,6 +34,7 @@
         "other": "Demasiados intentos. Prueba en :seconds segundos."
     },
     "You already belong to a family.": "Ya perteneces a un hogar.",
+    "That person is already in the household.": "Esa persona ya está en el hogar.",
     "account type": "tipo de cuenta",
     "balance": "saldo",
     "email": "correo",

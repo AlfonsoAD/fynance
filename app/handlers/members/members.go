@@ -2,6 +2,7 @@ package members
 
 import (
 	"context"
+	"errors"
 	"uuid"
 
 	"go.laravel.com/config"
@@ -83,6 +84,9 @@ func Invite(r *web.Request) *web.Response {
 		token, err = workspaces.Invite(ctx, w.ID, models.CurrentUser(r).ID, form.Email, form.Role)
 		return err
 	})
+	if errors.Is(err, workspaces.ErrAlreadyMember) {
+		return web.Invalid("email", lang.Get(r, "That person is already in the household."))
+	}
 	if err != nil {
 		return web.Fail(err)
 	}

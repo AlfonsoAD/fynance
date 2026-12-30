@@ -255,3 +255,22 @@ func invite(t *testing.T, client *laraveltest.Client, owner models.User, home, e
 	}
 	return match[1]
 }
+
+func TestRemovedAdminCannotComeBackWithAnInvitation(t *testing.T) {
+	client := tests.New(t)
+	alice, bob := register(t, client, "Alice"), register(t, client, "Bob")
+	home := family(t, client, alice)
+	join(t, client, home, alice, bob, "admin")
+	client.ActingAs(&bob).Post(home+"/invitations", url.Values{"email": {bob.Email}, "role": {"admin"}}).AssertInvalid("email")
+	other := invite(t, client, bob, home, "other@example.test")
+	kept := invite(t, client, alice, home, "carol@example.test")
+
+	member, err := workspaces.MemberOf(client.Context(), uuid.MustParse(strings.TrimPrefix(home, "/w/")), bob.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&alice).Delete(home + "/members/" + member.ID.String()).AssertValid()
+	client.NewBrowser().Get("/invitations/"+other).AssertOK().AssertProp("invitation", nil)
+	client.NewBrowser().Get("/invitations/"+kept).AssertOK().AssertProp("invitation.workspace_name", "Casa")
+	client.ActingAs(&bob).Post("/invitations/"+invite(t, client, alice, home, bob.Email), nil).AssertRedirect(home)
+}

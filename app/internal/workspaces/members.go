@@ -11,10 +11,14 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/internal/contributions"
 	"app/models"
 )
 
-var ErrInvitationInvalid = errors.New("workspaces: invitation is invalid, used, or expired")
+var (
+	ErrInvitationInvalid = errors.New("workspaces: invitation is invalid, used, or expired")
+	ErrAlreadyMember     = errors.New("workspaces: that person is already a member")
+)
 
 type Member struct {
 	ID     uuid.UUID `json:"id"`
@@ -41,10 +45,26 @@ func MemberOf(ctx context.Context, workspace uuid.UUID, userID int64) (Member, e
 		join users u on u.id = m.user_id where m.workspace_id = ? and m.user_id = ? and m.revoked_at is null`, workspace, userID)
 }
 
+// RemoveMember also revokes the invitations the person created or could accept, so none of them is a way back in.
 func RemoveMember(ctx context.Context, workspace, member uuid.UUID) error {
-	_, err := db.SelectOne[uuid.UUID](ctx, `update workspace_members set revoked_at = now()
-		where id = ? and workspace_id = ? and role <> 'owner' and revoked_at is null returning id`, member, workspace)
-	return err
+	return db.TransactionWithAttempts(ctx, 3, func(ctx context.Context) error {
+		if _, err := db.SelectOne[uuid.UUID](ctx, `select id from workspaces where id = ? for update`, workspace); err != nil {
+			return err
+		}
+		if err := contributions.LockPlan(ctx, workspace); err != nil {
+			return err
+		}
+		user, err := db.SelectOne[int64](ctx, `update workspace_members set revoked_at = now()
+			where id = ? and workspace_id = ? and role <> 'owner' and revoked_at is null returning user_id`, member, workspace)
+		if err != nil {
+			return err
+		}
+		if _, err := db.Exec(ctx, `update invitations set revoked_at = now() where workspace_id = ? and consumed_at is null and revoked_at is null
+			and (invited_by = ? or email = (select email from users where id = ?))`, workspace, user, user); err != nil {
+			return err
+		}
+		return contributions.Leave(ctx, workspace, member)
+	})
 }
 
 const selectInvitations = `select i.id, i.workspace_id, w.name as workspace_name, i.email, i.role
@@ -79,11 +99,19 @@ func Invite(ctx context.Context, workspace uuid.UUID, actor int64, email, role s
 		if _, err := db.SelectOne[uuid.UUID](ctx, `select id from workspaces where id = ? for update`, workspace); err != nil {
 			return err
 		}
+		member, err := db.SelectOne[bool](ctx, `select exists (select 1 from workspace_members m join users u on u.id = m.user_id
+			where m.workspace_id = ? and u.email = ? and m.revoked_at is null)`, workspace, email)
+		if err != nil {
+			return err
+		}
+		if member {
+			return ErrAlreadyMember
+		}
 		if _, err := db.Exec(ctx, `update invitations set revoked_at = now()
 			where workspace_id = ? and email = ? and consumed_at is null and revoked_at is null`, workspace, email); err != nil {
 			return err
 		}
-		_, err := db.Exec(ctx, `insert into invitations (workspace_id, email, role, token_hash, invited_by, expires_at)
+		_, err = db.Exec(ctx, `insert into invitations (workspace_id, email, role, token_hash, invited_by, expires_at)
 			values (?, ?, ?, ?, ?, now() + interval '7 days')`, workspace, email, role, hashToken(token), actor)
 		return err
 	})
@@ -128,9 +156,16 @@ func accept(ctx context.Context, token string, user models.User) (uuid.UUID, err
 	if err := requireNoFamily(ctx, user.ID); err != nil {
 		return uuid.Nil(), err
 	}
-	if _, err := db.Exec(ctx, `insert into workspace_members (workspace_id, user_id, role) values (?, ?, ?)
-		on conflict (workspace_id, user_id) do update set role = excluded.role, revoked_at = null, joined_at = now()`,
-		inv.WorkspaceID, user.ID, inv.Role); err != nil {
+	if err := contributions.LockPlan(ctx, inv.WorkspaceID); err != nil {
+		return uuid.Nil(), err
+	}
+	member, err := db.SelectOne[uuid.UUID](ctx, `insert into workspace_members (workspace_id, user_id, role) values (?, ?, ?)
+		on conflict (workspace_id, user_id) do update set role = excluded.role, revoked_at = null, joined_at = now() returning id`,
+		inv.WorkspaceID, user.ID, inv.Role)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+	if err := contributions.Return(ctx, inv.WorkspaceID, member); err != nil {
 		return uuid.Nil(), err
 	}
 	_, err = db.Exec(ctx, `update invitations set consumed_at = now() where id = ?`, inv.ID)
