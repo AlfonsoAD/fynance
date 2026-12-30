@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"fmt"
 	"net/url"
 	"strings"
 	"testing"
@@ -44,4 +45,20 @@ func TestChangingPassword(t *testing.T) {
 	as.Put("/profile/password", url.Values{"current": {"wrong"}, "password": {"another-synthetic-1"}}).AssertInvalid("current")
 	as.Put("/profile/password", url.Values{"current": {password}, "password": {"another-synthetic-1"}}).AssertValid()
 	client.NewBrowser().Post("/login", url.Values{"email": {alice.Email}, "password": {"another-synthetic-1"}}).AssertValid()
+}
+
+func TestOneAddressCannotTryManyAccounts(t *testing.T) {
+	client := tests.New(t).Freeze()
+	alice := register(t, client, "Alice")
+	for i := range 60 {
+		client.Post("/login", url.Values{"email": {fmt.Sprintf("p%d@example.test", i)}, "password": {"x"}}).AssertInvalid("email")
+	}
+	client.Post("/login", login(alice)).AssertInvalid("email")
+	client.NewBrowser().WithIP("203.0.113.7").Post("/login", login(alice)).AssertValid()
+
+	guest := client.NewBrowser()
+	for i := range 5 {
+		guest.Post("/forgot-password", url.Values{"email": {fmt.Sprintf("p%d@example.test", i)}}).AssertValid()
+	}
+	guest.Post("/forgot-password", url.Values{"email": {"p6@example.test"}}).AssertInvalid("email")
 }
