@@ -26,6 +26,7 @@ import (
 	"app/handlers/more"
 	"app/handlers/movements"
 	"app/handlers/passwords"
+	"app/handlers/plan"
 	"app/handlers/profile"
 	"app/handlers/reconciliations"
 	"app/handlers/reservations"
@@ -56,6 +57,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/household", households.Store)
 
 		route.Get("/w/{workspace}", home.Show)
+		route.Get("/w/{workspace}/plan", plan.Show)
 		route.Get("/w/{workspace}/more", more.Show)
 
 		route.Get("/w/{workspace}/history", movements.Index)

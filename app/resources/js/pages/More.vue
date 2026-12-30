@@ -8,29 +8,10 @@ import type { Workspace } from '@/types';
 const props = defineProps<{ workspace: Workspace }>();
 const installed = isInstalled();
 const items = computed(() => [
-    {
-        href: `/w/${props.workspace.id}/budget`,
-        label: 'Presupuesto',
-        note: 'Cuánto quieres gastar al mes y cuánto queda',
-    },
-    { href: `/w/${props.workspace.id}/goals`, label: 'Metas', note: 'Para qué estás juntando y cuánto llevas' },
-    { href: `/w/${props.workspace.id}/bills`, label: 'Próximos pagos', note: 'Renta, servicios y lo que se repite' },
-    {
-        href: `/w/${props.workspace.id}/debts`,
-        label: 'Deudas y préstamos',
-        note: 'Cuánto falta y cuánto se va en intereses',
-    },
     { href: `/w/${props.workspace.id}/accounts`, label: 'Cuentas', note: 'Dónde está el dinero y cuánto hay' },
     { href: `/w/${props.workspace.id}/categories`, label: 'Categorías', note: 'En qué se gasta y de dónde entra' },
     ...(props.workspace.kind === 'family'
-        ? [
-              {
-                  href: `/w/${props.workspace.id}/contributions`,
-                  label: 'Aportaciones',
-                  note: 'Cuánto pone cada quien y qué falta',
-              },
-              { href: `/w/${props.workspace.id}/members`, label: 'Integrantes', note: 'Quién participa en el hogar' },
-          ]
+        ? [{ href: `/w/${props.workspace.id}/members`, label: 'Integrantes', note: 'Quién participa en el hogar' }]
         : []),
     {
         href: `/w/${props.workspace.id}/export`,

@@ -8,7 +8,7 @@ import type { SharedProps, Workspace } from '@/types';
 const props = defineProps<{
     title: string;
     workspace?: Workspace | null;
-    section?: 'home' | 'history' | 'more';
+    section?: 'home' | 'history' | 'plan' | 'more';
     back?: string;
     compact?: boolean;
     focused?: boolean;
@@ -41,6 +41,7 @@ const tabs = computed(() => [
 const sections = computed(() => [
     { key: 'home', label: 'Inicio', href: base.value },
     { key: 'history', label: 'Historial', href: `${base.value}/history` },
+    { key: 'plan', label: 'Plan', href: `${base.value}/plan` },
     { key: 'more', label: 'Más', href: `${base.value}/more` },
 ]);
 </script>
@@ -72,7 +73,7 @@ const sections = computed(() => [
                 <nav
                     aria-label="Secciones"
                     :class="{ 'max-md:hidden': focused }"
-                    class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:static md:ml-auto md:flex md:gap-7 md:border-0 md:pb-0"
+                    class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:static md:ml-auto md:flex md:gap-7 md:border-0 md:pb-0"
                 >
                     <Link
                         v-for="item in sections"

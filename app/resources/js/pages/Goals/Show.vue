@@ -44,7 +44,7 @@ const entryNote = (e: (typeof props.entries)[number]) =>
 </script>
 
 <template>
-    <AppLayout :title="goal.name" :workspace="workspace" section="home" :back="`/w/${workspace.id}/goals`">
+    <AppLayout :title="goal.name" :workspace="workspace" section="plan" :back="`/w/${workspace.id}/goals`">
         <template #hero>
             <div class="mt-4">
                 <p class="font-semibold">{{ isFamily ? 'Llevan' : 'Llevas' }}</p>

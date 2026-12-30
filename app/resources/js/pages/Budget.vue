@@ -178,7 +178,7 @@ function save() {
 </script>
 
 <template>
-    <AppLayout title="Presupuesto" :workspace="workspace" section="home" :back="base" :focused="editing">
+    <AppLayout title="Presupuesto" :workspace="workspace" section="plan" :back="`${base}/plan`" :focused="editing">
         <template #hero>
             <nav aria-label="Mes" class="mt-1 flex flex-wrap items-center gap-x-6 font-semibold">
                 <Link :href="`${base}/budget?month=${previousMonth}`" class="link">{{ monthName(previousMonth) }}</Link>

@@ -91,7 +91,7 @@ function save() {
 </script>
 
 <template>
-    <AppLayout title="Acuerdo del hogar" :workspace="workspace" section="home" :back="`${base}/contributions`" focused>
+    <AppLayout title="Acuerdo del hogar" :workspace="workspace" section="plan" :back="`${base}/contributions`" focused>
         <form class="columns" @input="problem = ''" @submit.prevent="save">
             <div class="grid gap-6 pt-6">
                 <ChoiceGroup v-model="form.method" label="¿Cómo se reparten?" :options="methods" />

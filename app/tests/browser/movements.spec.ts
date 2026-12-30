@@ -37,8 +37,10 @@ test('records income and card payments with their own meaning', async ({ page, h
     await inGroup(page, '¿A dónde va?', 'Tarjeta BBVA').check();
     await fits(page);
     await button(page, 'Mover dinero').click();
-    await see(page, 'Pago de Tarjeta BBVA', 'Debes $2,000.00', 'salió $0.00');
+    await see(page, 'Pago de Tarjeta BBVA', 'salió $0.00');
     await fits(page);
+    await page.goto(`${home}/plan`);
+    await see(page, 'Debes $2,000.00');
 });
 
 test('finds, corrects, and cancels a movement', async ({ page, home }) => {

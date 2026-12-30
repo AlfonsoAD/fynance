@@ -81,7 +81,7 @@ function submit() {
     <AppLayout
         :title="d ? `Editar ${d.name}` : isOwed ? 'Agregar una deuda' : 'Anotar un préstamo'"
         :workspace="workspace"
-        section="home"
+        section="plan"
         :back="url"
         focused
     >

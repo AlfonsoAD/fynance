@@ -49,7 +49,7 @@ function cancel() {
 </script>
 
 <template>
-    <AppLayout title="Aportaciones" :workspace="workspace" section="home" :back="base">
+    <AppLayout title="Aportaciones" :workspace="workspace" section="plan" :back="`${base}/plan`">
         <template #hero>
             <div v-if="hero" class="mt-4">
                 <p class="font-semibold">{{ hero.label }}</p>

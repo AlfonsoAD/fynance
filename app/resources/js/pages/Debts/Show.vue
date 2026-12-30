@@ -51,7 +51,7 @@ function ask(payment: DebtPayment) {
 </script>
 
 <template>
-    <AppLayout :title="debt.name" :workspace="workspace" section="home" :back="`/w/${workspace.id}/debts`">
+    <AppLayout :title="debt.name" :workspace="workspace" section="plan" :back="`/w/${workspace.id}/debts`">
         <template #hero>
             <div class="mt-4">
                 <p class="font-semibold">

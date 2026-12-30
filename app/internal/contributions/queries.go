@@ -47,6 +47,23 @@ func Statuses(ctx context.Context, workspace uuid.UUID) ([]Status, error) {
 		workspace, workspace, today, today, today, workspace)
 }
 
+// StatusOf is nil when the user isn't a member.
+func StatusOf(ctx context.Context, workspace uuid.UUID, user int64) (*Status, error) {
+	if err := Refresh(ctx, workspace); err != nil {
+		return nil, err
+	}
+	list, err := Statuses(ctx, workspace)
+	if err != nil {
+		return nil, err
+	}
+	for i := range list {
+		if list[i].UserID == user {
+			return &list[i], nil
+		}
+	}
+	return nil, nil
+}
+
 type Contribution struct {
 	ID         uuid.UUID       `json:"id"`
 	Name       string          `json:"name"`

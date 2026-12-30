@@ -30,7 +30,7 @@ function submit() {
     <AppLayout
         :title="g ? 'Editar meta' : isFamily ? 'Meta de la familia' : 'Meta personal'"
         :workspace="workspace"
-        section="home"
+        section="plan"
         :back="url"
         focused
     >

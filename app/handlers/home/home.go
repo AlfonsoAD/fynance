@@ -15,7 +15,6 @@ import (
 	"app/internal/calendar"
 	"app/internal/cards"
 	"app/internal/contributions"
-	"app/internal/debts"
 	"app/internal/goals"
 	"app/internal/movements"
 	"app/internal/workspaces"
@@ -62,21 +61,6 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	goalList, err := goals.List(r, w.ID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	open := []goals.Goal{}
-	for _, g := range goalList {
-		if !g.Closed && len(open) < 3 {
-			open = append(open, g)
-		}
-	}
-	debtList, err := debts.List(r, w.ID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	debtList = slices.DeleteFunc(debtList, func(d debts.Debt) bool { return d.Balance.IsZero() })
 	reserved, forCards, err := reservedCash(r, w, list)
 	if err != nil {
 		return web.Fail(err)
@@ -89,22 +73,15 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 	props := inertia.Props{
-		"advice": tips,
-		"goals":  open, "debts": debtList, "reserved": reserved, "reservedForCards": forCards, "free": free,
+		"advice":   tips,
+		"reserved": reserved, "reservedForCards": forCards, "free": free,
 		"workspace": w, "accounts": list, "available": accounts.Available(list),
-		"month": month, "budget": map[string]any{"planned": budget.Planned, "remaining": budget.Remaining, "month": budget.Month}, "recent": recent, "cards": cardList, "due": due[:min(len(due), 1)], "today": calendar.Today(r),
+		"month": month, "recent": recent, "cards": cardList, "due": due[:min(len(due), 3)], "today": calendar.Today(r),
 	}
 	if w.IsFamily() {
-		members, err := workspaces.Members(r, w.ID)
-		if err != nil {
+		if props["contribution"], err = contributions.StatusOf(r, w.ID, models.CurrentUser(r).ID); err != nil {
 			return web.Fail(err)
 		}
-		props["members"] = members
-		status, err := contributionStatus(r, w)
-		if err != nil {
-			return web.Fail(err)
-		}
-		props["contribution"] = status
 	}
 	return inertia.Render("Home", props)
 }
@@ -131,17 +108,4 @@ func reservedCash(r *web.Request, w workspaces.Workspace, list []accounts.Accoun
 		}
 	}
 	return forGoals, forCards, err
-}
-
-func contributionStatus(r *web.Request, w workspaces.Workspace) (*contributions.Status, error) {
-	if err := contributions.Refresh(r, w.ID); err != nil {
-		return nil, err
-	}
-	list, err := contributions.Statuses(r, w.ID)
-	for i, s := range list {
-		if s.UserID == models.CurrentUser(r).ID {
-			return &list[i], err
-		}
-	}
-	return nil, err
 }

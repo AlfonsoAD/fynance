@@ -1,7 +1,9 @@
 import { amount, button, expect, fits, link, missing, option, see, spend, test } from './support';
 
 test('compares limits with net spending', async ({ page, home }) => {
-    await see(page, 'Hacer uno');
+    await link(page, 'Plan').click();
+    await see(page, 'Cuánto quieres gastar al mes');
+    await fits(page);
     await spend(page, home, '250', 'Despensa');
     await page.goto(`${home}/budget`);
     await fits(page);
@@ -16,8 +18,9 @@ test('compares limits with net spending', async ({ page, home }) => {
     await button(page, 'Guardar presupuesto').click();
     await see(page, 'Quedan $750.00', '$950');
 
-    await page.goto(home);
+    await page.goto(`${home}/plan`);
     await see(page, 'Quedan $950.00');
+    await page.goto(home);
     await page.locator('main li a', { hasText: 'Despensa' }).first().click();
     await link(page, 'Me devolvieron dinero').click();
     await expect(amount(page)).toHaveValue('250.00');

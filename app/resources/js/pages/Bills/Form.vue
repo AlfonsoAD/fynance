@@ -62,7 +62,7 @@ function submit() {
     <AppLayout
         :title="s ? 'Editar pago' : 'Agregar un pago'"
         :workspace="workspace"
-        section="home"
+        section="plan"
         :back="`${base}/bills`"
         focused
     >

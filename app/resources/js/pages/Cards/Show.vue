@@ -67,7 +67,7 @@ function saveStatement() {
 </script>
 
 <template>
-    <AppLayout :title="card.name" :workspace="workspace" section="home" :back="base">
+    <AppLayout :title="card.name" :workspace="workspace" section="plan" :back="`${base}/plan`">
         <template #hero>
             <div v-if="amountDue" class="mt-4">
                 <p class="font-semibold">Para no pagar intereses</p>

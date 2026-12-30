@@ -1,49 +1,26 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import DebtRow from '@/components/DebtRow.vue';
-import GoalRow from '@/components/GoalRow.vue';
 import MonthRuler from '@/components/MonthRuler.vue';
 import MovementRow from '@/components/MovementRow.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { adviceText } from '@/lib/advice';
-import { dueNote, inCurrency } from '@/lib/bills';
-import { cardNote } from '@/lib/cards';
-import { monthLabel } from '@/lib/dates';
-import { goalStatus } from '@/lib/goals';
+import { attentionItems } from '@/lib/attention';
 import { compareMoney, formatMoney } from '@/lib/money';
-import { owes, statusNote } from '@/lib/contributions';
-import type {
-    Account,
-    Advice,
-    Card,
-    ContributionStatus,
-    Debt,
-    Goal,
-    Member,
-    MonthSummary,
-    Movement,
-    Occurrence,
-    Workspace,
-} from '@/types';
+import type { Account, Advice, Card, ContributionStatus, MonthSummary, Movement, Occurrence, Workspace } from '@/types';
 
 const props = defineProps<{
     workspace: Workspace;
     accounts: Account[];
     advice: Advice[];
     available: string;
-    members?: Member[];
     contribution?: ContributionStatus | null;
     month: MonthSummary;
     recent: Movement[];
     cards: Card[];
     due: Occurrence[];
-    goals: Goal[];
-    debts: Debt[];
     reserved: string;
     reservedForCards: string;
     free: string;
-    budget: { planned: boolean; remaining: string; month: string };
     today: string;
 }>();
 
@@ -51,14 +28,6 @@ const base = computed(() => `/w/${props.workspace.id}`);
 const isFamily = computed(() => props.workspace.kind === 'family');
 const canManage = computed(() => props.workspace.role !== 'member');
 const liquid = computed(() => props.accounts.filter((a) => a.is_liquid));
-const savings = computed(() => props.accounts.filter((a) => !a.is_liquid && a.subtype !== 'credit'));
-const budgetNote = computed(() => {
-    const { planned, remaining } = props.budget;
-    if (!planned) return 'Hacer uno';
-    return remaining.startsWith('-')
-        ? `Superado por ${formatMoney(remaining.slice(1))}`
-        : `Quedan ${formatMoney(remaining)}`;
-});
 const setAside = computed(() =>
     [
         { amount: props.reserved, use: 'para metas' },
@@ -67,7 +36,7 @@ const setAside = computed(() =>
         .filter((s) => compareMoney(s.amount, '0.00') > 0)
         .map((s) => `${formatMoney(s.amount)} ${s.use}`),
 );
-const tips = computed(() => props.advice.map(adviceText));
+const attention = computed(() => attentionItems(props));
 const total = computed(() => formatMoney(props.available).split('.'));
 </script>
 
@@ -140,69 +109,26 @@ const total = computed(() => formatMoney(props.available).split('.'));
                         {{ cards.length ? 'Mover dinero o pagar tarjeta' : 'Mover dinero' }}
                     </Link>
                 </div>
-                <section v-if="tips.length" class="mt-6">
-                    <h2 class="section-title">Recomendaciones</h2>
+                <section v-if="attention.length" class="mt-6">
+                    <h2 class="section-title">Necesita tu atención</h2>
                     <ul>
-                        <li v-for="tip in tips" :key="tip.title">
-                            <Link :href="`${base}/${tip.path}`" class="row group">
+                        <li v-for="item in attention" :key="`${item.title} ${item.detail}`">
+                            <Link :href="`${base}/${item.path}`" class="row group">
                                 <span class="min-w-0 wrap-anywhere">
                                     <span
                                         class="block font-semibold group-hover:underline"
-                                        :class="{ 'text-out': tip.urgent }"
-                                        >{{ tip.title }}</span
+                                        :class="{ 'text-out': item.urgent }"
+                                        >{{ item.title }}</span
                                     >
-                                    <span class="text-[15px] text-muted tabular-nums">{{ tip.detail }}</span>
+                                    <span class="text-[15px] text-muted tabular-nums">{{ item.detail }}</span>
                                 </span>
+                                <span v-if="item.amount" class="amount">{{ item.amount }}</span>
                             </Link>
                         </li>
                     </ul>
                 </section>
-                <Link v-if="contribution" :href="`${base}/contributions`" class="row group mt-5 border-t">
-                    <span>
-                        <span class="block font-semibold group-hover:underline">Tu aportación</span>
-                        <span class="text-[15px] text-muted">{{ statusNote(contribution, today) }}</span>
-                    </span>
-                    <span class="amount">{{
-                        owes(contribution) ? `Faltan ${formatMoney(contribution.owed)}` : 'Aportar'
-                    }}</span>
-                </Link>
-                <Link
-                    v-if="budget.planned || canManage"
-                    :href="`${base}/budget`"
-                    class="row group"
-                    :class="{ 'mt-5 border-t': !contribution }"
-                >
-                    <span class="font-semibold group-hover:underline"
-                        >Presupuesto de {{ monthLabel(budget.month).split(' ')[0]!.toLowerCase() }}</span
-                    >
-                    <span class="amount">{{ budgetNote }}</span>
-                </Link>
-                <Link
-                    v-if="goals.length || canManage"
-                    :href="goals.length ? `${base}/goals` : `${base}/goals/create`"
-                    class="row group md:hidden"
-                >
-                    <span class="min-w-0">
-                        <span class="block font-semibold group-hover:underline">Metas</span>
-                        <span v-if="goals[0]" class="text-[15px] text-muted wrap-anywhere"
-                            >{{ goals[0].name }}: {{ goalStatus(goals[0]).toLowerCase() }}</span
-                        >
-                    </span>
-                    <span class="amount">{{ goals.length ? 'Ver' : 'Crear una' }}</span>
-                </Link>
-                <Link v-if="due[0]" :href="`${base}/bills`" class="row group">
-                    <span class="min-w-0 wrap-anywhere">
-                        <span class="block font-semibold group-hover:underline"
-                            >{{ due[0].due_on < today ? 'Pago vencido' : 'Próximo pago' }}: {{ due[0].name }}</span
-                        >
-                        <span
-                            class="text-[15px]"
-                            :class="due[0].due_on < today ? 'font-semibold text-out' : 'text-muted'"
-                            >{{ dueNote(due[0], today) }}</span
-                        >
-                    </span>
-                    <span class="amount">{{ inCurrency(due[0].remaining, due[0].currency) }}</span>
-                </Link>
+            </div>
+            <div>
                 <section class="mt-8">
                     <div class="section-title flex items-baseline justify-between">
                         <h2>Lo último</h2>
@@ -222,70 +148,6 @@ const total = computed(() => formatMoney(props.available).split('.'));
                     </ul>
                     <p v-if="!recent.length" class="pt-3">Aún no hay movimientos.</p>
                 </section>
-            </div>
-            <div class="pt-9 md:pt-8">
-                <section v-if="goals.length || canManage" class="mb-9 max-md:hidden">
-                    <div class="section-title flex items-baseline justify-between">
-                        <h2>Metas</h2>
-                        <Link
-                            v-if="goals.length"
-                            :href="`${base}/goals`"
-                            class="text-[17px] font-semibold underline underline-offset-4"
-                            >Ver todas</Link
-                        >
-                    </div>
-                    <ul v-if="goals.length">
-                        <GoalRow
-                            v-for="goal in goals"
-                            :key="goal.id"
-                            :goal="goal"
-                            :href="`${base}/goals/${goal.id}`"
-                            :today="today"
-                        />
-                    </ul>
-                    <Link v-else :href="`${base}/goals/create`" class="link mt-1.5">Crear una meta</Link>
-                </section>
-                <section v-if="cards.length" class="mb-9">
-                    <h2 class="section-title">Tarjetas</h2>
-                    <ul>
-                        <li v-for="card in cards" :key="card.id">
-                            <Link :href="`${base}/cards/${card.id}`" class="row group">
-                                <span class="min-w-0">
-                                    <span class="block font-semibold group-hover:underline">{{ card.name }}</span>
-                                    <span class="text-[15px] text-muted">{{ cardNote(card, today) }}</span>
-                                </span>
-                                <span class="amount">Debes {{ formatMoney(card.balance) }}</span>
-                            </Link>
-                        </li>
-                    </ul>
-                </section>
-                <section v-if="debts.length" class="mb-9">
-                    <div class="section-title flex items-baseline justify-between">
-                        <h2>Deudas y préstamos</h2>
-                        <Link :href="`${base}/debts`" class="text-[17px] font-semibold underline underline-offset-4"
-                            >Ver todo</Link
-                        >
-                    </div>
-                    <ul>
-                        <DebtRow v-for="d in debts" :key="d.id" :debt="d" :href="`${base}/debts/${d.id}`" />
-                    </ul>
-                </section>
-                <section v-if="savings.length" class="mb-9">
-                    <h2 class="section-title">Ahorro</h2>
-                    <ul>
-                        <li v-for="account in savings" :key="account.id" class="row">
-                            <span class="font-semibold">{{ account.name }}</span>
-                            <span class="amount">{{ formatMoney(account.balance) }}</span>
-                        </li>
-                    </ul>
-                </section>
-                <section v-if="members">
-                    <h2 class="section-title">Quiénes participan</h2>
-                    <ul>
-                        <li v-for="member in members" :key="member.id" class="row font-semibold">{{ member.name }}</li>
-                    </ul>
-                </section>
-                <Link :href="`${base}/accounts`" class="link mt-2">Ver cuentas</Link>
             </div>
         </div>
     </AppLayout>

@@ -29,7 +29,7 @@ function submit() {
 </script>
 
 <template>
-    <AppLayout title="Separar intereses" :workspace="workspace" section="home" :back="url" focused>
+    <AppLayout title="Separar intereses" :workspace="workspace" section="plan" :back="url" focused>
         <template #hero>
             <AmountField
                 ref="amountField"
