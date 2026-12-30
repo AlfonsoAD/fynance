@@ -77,7 +77,7 @@ func Show(r *web.Request) *web.Response {
 		"advice":   tips,
 		"reserved": reserved, "reservedForCards": forCards, "free": free,
 		"workspace": w, "accounts": list, "available": accounts.Available(list),
-		"month": month, "recent": recent, "cards": cardList, "due": due[:min(len(due), 3)], "today": calendar.Today(r),
+		"month": month, "recent": recent, "cards": cardList, "due": due[:min(len(due), 3)], "spentPercent": budget.SpentPercent(), "today": calendar.Today(r),
 	}
 	if w.IsFamily() {
 		if props["contribution"], err = contributions.StatusOf(r, w.ID, models.CurrentUser(r).ID); err != nil {

@@ -33,6 +33,7 @@ const props = defineProps<{
     reserved: string;
     reservedForCards: string;
     free: string;
+    spentPercent: string | null;
     today: string;
 }>();
 
@@ -57,6 +58,7 @@ const total = computed(() => formatMoney(props.available).split('.'));
         :title="isFamily ? 'Dinero del hogar' : 'Dinero disponible'"
         :workspace="workspace"
         section="home"
+        :spent-percent="spentPercent === null ? null : Number(spentPercent)"
         compact
     >
         <template #hero>

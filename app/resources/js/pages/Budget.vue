@@ -301,7 +301,7 @@ function save() {
                 </li>
             </ul>
             <div
-                class="fixed inset-x-0 bottom-0 z-10 bg-white px-5 pt-3 pb-[max(14px,env(safe-area-inset-bottom))] md:static md:px-0 md:pt-6"
+                class="fixed inset-x-0 bottom-0 z-10 bg-paper px-5 pt-3 pb-[max(14px,env(safe-area-inset-bottom))] md:static md:px-0 md:pt-6"
             >
                 <p v-if="error" role="alert" class="mb-2.5 font-semibold text-out">{{ error }}</p>
                 <button class="btn-primary" :disabled="form.processing">

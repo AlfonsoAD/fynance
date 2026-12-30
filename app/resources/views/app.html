@@ -6,9 +6,10 @@
         <meta name="theme-color" content="#ffffff">
         <meta name="robots" content="noindex">
         <meta name="apple-mobile-web-app-title" content="Fynance">
+        <script src="/theme.js"></script>
         <link rel="manifest" href="/manifest.json">
-        <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/icons/apple.png">
+        <link rel="icon" href="/icons/icon.svg?v=2" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/icons/apple.png?v=2">
         {{vite "resources/js/app.ts" (print "resources/js/pages/" .Component ".vue")}}
         {{.Head}}
     </head>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, onMounted } from 'vue';
+import FynanceLogo from '@/components/FynanceLogo.vue';
+import NavIcon, { type NavSection } from '@/components/NavIcon.vue';
 import { colorValue } from '@/lib/colors';
 import { useOnline } from '@/lib/device';
 import { syncDevice } from '@/lib/push';
@@ -9,10 +11,11 @@ import type { SharedProps, Workspace } from '@/types';
 const props = defineProps<{
     title: string;
     workspace?: Workspace | null;
-    section?: 'home' | 'chores' | 'history' | 'plan' | 'more';
+    section?: NavSection;
     back?: string;
     compact?: boolean;
     focused?: boolean;
+    spentPercent?: number | null;
 }>();
 
 const page = usePage<SharedProps>();
@@ -42,10 +45,10 @@ const tabs = computed(() => [
     { kind: 'personal', label: 'Personal', href: `/w/${personal.value?.id}` },
     { kind: 'family', label: 'Familia', href: family.value ? `/w/${family.value.id}` : '/household/create' },
 ]);
-const sections = computed(() => [
+const sections = computed<{ key: NavSection; label: string; href: string }[]>(() => [
     { key: 'home', label: 'Inicio', href: base.value },
     ...(props.workspace?.kind === 'family'
-        ? [{ key: 'chores', label: 'Quehaceres', href: `${base.value}/chores` }]
+        ? [{ key: 'chores' as const, label: 'Quehaceres', href: `${base.value}/chores` }]
         : []),
     { key: 'history', label: 'Historial', href: `${base.value}/history` },
     { key: 'plan', label: 'Plan', href: `${base.value}/plan` },
@@ -64,6 +67,25 @@ const sections = computed(() => [
         }"
     >
         <header class="pt-3.5 md:pt-5">
+            <div class="container-page mb-2.5 flex items-center justify-between gap-4">
+                <Link :href="base" class="flex min-h-11 items-center">
+                    <FynanceLogo :percent="spentPercent" class="h-7 w-auto md:h-8" />
+                </Link>
+                <Link
+                    v-if="user"
+                    href="/profile"
+                    :aria-label="`${user.name}, tu perfil y colores`"
+                    class="ml-auto flex min-h-11 items-center gap-2.5 font-semibold"
+                >
+                    <span
+                        aria-hidden="true"
+                        class="grid size-[38px] place-items-center rounded-full font-extrabold text-onspace shadow-[0_0_0_2px_var(--color-ink)]"
+                        style="background: linear-gradient(90deg, var(--personal) 50%, var(--family) 50%)"
+                        >{{ user.name.charAt(0).toUpperCase() }}</span
+                    >
+                    <span class="hidden lg:inline">{{ user.name }}</span>
+                </Link>
+            </div>
             <div class="container-page flex items-end gap-1.5">
                 <div role="group" aria-label="Espacio" class="flex gap-1.5">
                     <Link
@@ -72,7 +94,7 @@ const sections = computed(() => [
                         :href="tab.href"
                         :aria-current="tab.kind === active ? 'true' : undefined"
                         class="flex min-h-12 items-center rounded-t-lg px-[22px] font-semibold md:min-h-[54px] md:px-[30px]"
-                        :class="tab.kind === active ? 'bg-space font-extrabold' : 'bg-wash text-muted'"
+                        :class="tab.kind === active ? 'bg-hero font-extrabold' : 'bg-wash text-muted'"
                     >
                         {{ tab.label }}
                     </Link>
@@ -80,35 +102,26 @@ const sections = computed(() => [
                 <nav
                     aria-label="Secciones"
                     :class="{ 'max-md:hidden': focused }"
-                    class="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:static md:ml-auto md:flex md:gap-7 md:border-0 md:pb-0"
+                    class="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-paper px-1 pb-[env(safe-area-inset-bottom)] md:static md:ml-auto md:gap-7 md:border-0 md:p-0"
                 >
                     <Link
                         v-for="item in sections"
                         :key="item.key"
                         :href="item.href"
                         :aria-current="item.key === section ? 'page' : undefined"
-                        class="-mt-px flex min-h-[58px] flex-auto items-center justify-center border-t-4 border-transparent font-semibold text-muted hover:text-ink aria-[current]:border-ink aria-[current]:font-extrabold aria-[current]:text-ink md:mt-0 md:min-h-[54px] md:border-t-0 md:border-b-4"
+                        class="group flex min-h-[66px] min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[12px] leading-none max-[359px]:text-[11px] font-semibold tracking-tight text-muted hover:text-ink aria-[current]:font-extrabold aria-[current]:text-ink md:min-h-[54px] md:flex-none md:border-b-4 md:border-transparent md:text-[17px] md:tracking-normal md:aria-[current]:border-ink"
                     >
+                        <span
+                            class="grid h-8 w-14 place-items-center rounded-full group-aria-[current]:bg-space group-aria-[current]:text-onspace md:hidden"
+                        >
+                            <NavIcon :name="item.key" class="size-6" />
+                        </span>
                         {{ item.label }}
                     </Link>
                 </nav>
-                <Link
-                    v-if="user"
-                    href="/profile"
-                    :aria-label="`${user.name}, tu perfil y colores`"
-                    class="mb-1.5 ml-auto flex min-h-11 items-center gap-2.5 self-center font-semibold md:ml-5"
-                >
-                    <span
-                        aria-hidden="true"
-                        class="grid size-[38px] place-items-center rounded-full font-extrabold shadow-[0_0_0_2px_var(--color-ink)]"
-                        style="background: linear-gradient(90deg, var(--personal) 50%, var(--family) 50%)"
-                        >{{ user.name.charAt(0).toUpperCase() }}</span
-                    >
-                    <span class="hidden lg:inline">{{ user.name }}</span>
-                </Link>
             </div>
         </header>
-        <div class="bg-space">
+        <div class="bg-hero">
             <div class="container-page pt-5 pb-6 md:pt-8 md:pb-7">
                 <Link v-if="back" :href="back" class="link min-h-11">Volver</Link>
                 <h1
@@ -128,14 +141,14 @@ const sections = computed(() => [
             <p v-if="!online" class="border-b-2 border-ink py-3 font-semibold">
                 <span class="container-page block">Sin conexión. Lo que ves puede no estar al día.</span>
             </p>
-            <p v-if="toast" class="bg-ink py-3.5 text-white"><span class="container-page block">{{ toast }}</span></p>
-            <div v-if="recorded" class="bg-ink text-white">
+            <p v-if="toast" class="bg-ink py-3.5 text-paper"><span class="container-page block">{{ toast }}</span></p>
+            <div v-if="recorded" class="bg-ink text-paper">
                 <p class="container-page flex min-h-[54px] items-center justify-between gap-4">
                     {{ recorded.text }}
                     <Link
                         v-if="section === 'home'"
                         :href="`${base}/movements/${recorded.id}`"
-                        class="link focus-visible:outline-white"
+                        class="link focus-visible:outline-paper"
                         >Ver o corregir</Link
                     >
                 </p>

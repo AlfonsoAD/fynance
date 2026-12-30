@@ -10,9 +10,14 @@ const model = defineModel<T[]>({ required: true });
             <label
                 v-for="option in options"
                 :key="option.value"
-                class="flex min-h-[50px] cursor-pointer items-center gap-3 rounded-md border border-control px-3.5 py-2 has-checked:border-ink has-checked:bg-space has-checked:font-extrabold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+                class="flex min-h-[50px] cursor-pointer items-center gap-3 rounded-md border border-control px-3.5 py-2 has-checked:border-ink has-checked:bg-space has-checked:text-onspace has-checked:font-extrabold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
             >
-                <input v-model="model" type="checkbox" :value="option.value" class="size-5 shrink-0 accent-ink" />
+                <input
+                    v-model="model"
+                    type="checkbox"
+                    :value="option.value"
+                    class="size-5 shrink-0 accent-ink checked:accent-onspace"
+                />
                 <span class="min-w-0 wrap-anywhere">{{ option.label }}</span>
             </label>
         </div>

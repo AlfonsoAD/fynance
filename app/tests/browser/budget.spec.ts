@@ -21,6 +21,8 @@ test('compares limits with net spending', async ({ page, home }) => {
     await page.goto(`${home}/plan`);
     await see(page, 'Quedan $950.00');
     await page.goto(home);
+    // $250 of $1,200 stretches the logo to 73 of its 40 to 200.
+    await expect(page.getByRole('img', { name: 'fynance' })).toHaveAttribute('viewBox', /^0 -32 427\.3/);
     await page.locator('main li a', { hasText: 'Despensa' }).first().click();
     await link(page, 'Me devolvieron dinero').click();
     await expect(amount(page)).toHaveValue('250.00');

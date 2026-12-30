@@ -20,7 +20,7 @@ const items = computed(() => [
         note: 'Una copia para Excel o Google Sheets',
     },
     { href: '/profile/notifications', label: 'Avisos', note: 'Lo que vence y lo que te toca, sin abrir la app' },
-    { href: '/profile', label: 'Tu perfil y colores', note: 'Elige el color de Personal y Familia' },
+    { href: '/profile', label: 'Tu perfil y colores', note: 'Modo oscuro y el color de Personal y Familia' },
 ]);
 </script>
 
