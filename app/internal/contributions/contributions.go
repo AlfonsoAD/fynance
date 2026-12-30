@@ -189,7 +189,8 @@ func allocate(ctx context.Context, workspace, member uuid.UUID) error {
 }
 
 func asset(ctx context.Context, workspace, account uuid.UUID) (uuid.UUID, error) {
-	return found(db.Select[uuid.UUID](ctx, `select id from accounts where id = ? and workspace_id = ? and kind = 'asset' and archived_at is null`, account, workspace))
+	return found(db.Select[uuid.UUID](ctx, `select id from accounts where id = ? and workspace_id = ?
+		and subtype in ('cash','bank','savings') and archived_at is null`, account, workspace))
 }
 
 func category(ctx context.Context, workspace uuid.UUID) (uuid.UUID, error) {
